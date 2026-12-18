@@ -1,0 +1,349 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type {
+  DiaryBookRow,
+  DiaryFreeformRow,
+  DiarySlotRow,
+  FreeformEntryKey,
+  MediaAssetRow,
+  MediaCategory,
+  ProfileRow,
+  SlotSectionKey,
+} from "@/src/types/database";
+import {
+  createSignedUrlMap,
+  deletePrivateDiaryMedia,
+  uploadPrivateDiaryImage,
+} from "./storage";
+
+export interface LoadedUserDiary {
+  profile: ProfileRow;
+  avatarUrl: string | null;
+  avatarStoragePath: string | null;
+  book: DiaryBookRow;
+  freeformEntries: DiaryFreeformRow[];
+  slotEntries: DiarySlotRow[];
+  mediaById: Record<string, { asset: MediaAssetRow; signedUrl: string | null }>;
+}
+
+/**
+ * Ensures the authenticated user's profile, 2027 book, and 26 fixed starter slots
+ * exist (idempotently), then fetches all Phase 1 data and batch-signs private URLs.
+ */
+export async function loadAuthenticatedDiary(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<LoadedUserDiary> {
+  // Self-healing idempotent initializer (never overwrites existing user edits)
+  const { error: rpcError } = await supabase.rpc("ensure_my_diary_initialized");
+  if (rpcError) {
+    throw new Error(`Failed to initialize diary: ${rpcError.message}`);
+  }
+
+  const [profileRes, bookRes, mediaRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", userId).single<ProfileRow>(),
+    supabase
+      .from("diary_books")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("year", 2027)
+      .single<DiaryBookRow>(),
+    supabase
+      .from("media_assets")
+      .select("*")
+      .eq("user_id", userId)
+      .returns<MediaAssetRow[]>(),
+  ]);
+
+  if (profileRes.error || !profileRes.data) {
+    throw new Error(profileRes.error?.message ?? "Profile not found.");
+  }
+  if (bookRes.error || !bookRes.data) {
+    throw new Error(bookRes.error?.message ?? "2027 diary book not found.");
+  }
+
+  const book = bookRes.data;
+  const [freeformRes, slotRes] = await Promise.all([
+    supabase
+      .from("diary_freeform_entries")
+      .select("*")
+      .eq("book_id", book.id)
+      .returns<DiaryFreeformRow[]>(),
+    supabase
+      .from("diary_slot_entries")
+      .select("*")
+      .eq("book_id", book.id)
+      .order("slot_index", { ascending: true })
+      .returns<DiarySlotRow[]>(),
+  ]);
+
+  if (freeformRes.error) {
+    throw new Error(freeformRes.error.message);
+  }
+  if (slotRes.error) {
+    throw new Error(slotRes.error.message);
+  }
+
+  const assets = mediaRes.data ?? [];
+  const signedMap = await createSignedUrlMap(
+    supabase,
+    assets.map((a) => a.storage_path)
+  );
+
+  const mediaById: Record<
+    string,
+    { asset: MediaAssetRow; signedUrl: string | null }
+  > = {};
+  for (const asset of assets) {
+    mediaById[asset.id] = {
+      asset,
+      signedUrl: signedMap.get(asset.storage_path) ?? null,
+    };
+  }
+
+  const avatarEntry = profileRes.data.avatar_media_id
+    ? mediaById[profileRes.data.avatar_media_id]
+    : undefined;
+
+  return {
+    profile: profileRes.data,
+    avatarUrl: avatarEntry?.signedUrl ?? null,
+    avatarStoragePath: avatarEntry?.asset.storage_path ?? null,
+    book,
+    freeformEntries: freeformRes.data ?? [],
+    slotEntries: slotRes.data ?? [],
+    mediaById,
+  };
+}
+
+export async function updateProfileText(
+  supabase: SupabaseClient,
+  userId: string,
+  patch: { full_name?: string; bio?: string }
+): Promise<ProfileRow> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId)
+    .select("*")
+    .single<ProfileRow>();
+
+  if (error || !data) {
+    throw new Error(error?.message ?? "Failed to update profile.");
+  }
+  return data;
+}
+
+export async function replaceProfileAvatar(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string | null;
+  file: File;
+  previousAvatarMediaId: string | null;
+  previousAvatarPath: string | null;
+}): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
+  const {
+    supabase,
+    userId,
+    bookId,
+    file,
+    previousAvatarMediaId,
+    previousAvatarPath,
+  } = params;
+
+  const uploaded = await uploadPrivateDiaryImage({
+    supabase,
+    userId,
+    bookId,
+    category: "avatar",
+    file,
+  });
+
+  const { error: profileErr } = await supabase
+    .from("profiles")
+    .update({ avatar_media_id: uploaded.asset.id })
+    .eq("id", userId);
+
+  if (profileErr) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: uploaded.asset.id,
+      storagePath: uploaded.asset.storage_path,
+    }).catch(() => {});
+    throw new Error(`Failed to link avatar: ${profileErr.message}`);
+  }
+
+  if (previousAvatarMediaId && previousAvatarMediaId !== uploaded.asset.id) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousAvatarMediaId,
+      storagePath: previousAvatarPath,
+    }).catch(() => {});
+  }
+
+  return uploaded;
+}
+
+export async function clearProfileAvatar(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  previousAvatarMediaId: string | null;
+  previousAvatarPath: string | null;
+}): Promise<void> {
+  const { supabase, userId, previousAvatarMediaId, previousAvatarPath } = params;
+
+  const { error: profileErr } = await supabase
+    .from("profiles")
+    .update({ avatar_media_id: null })
+    .eq("id", userId);
+
+  if (profileErr) {
+    throw new Error(`Failed to clear avatar: ${profileErr.message}`);
+  }
+
+  if (previousAvatarMediaId) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousAvatarMediaId,
+      storagePath: previousAvatarPath,
+    });
+  }
+}
+
+export async function saveFreeformEntryText(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  entryKey: FreeformEntryKey;
+  content: string;
+}): Promise<void> {
+  const { supabase, bookId, entryKey, content } = params;
+  const { error } = await supabase
+    .from("diary_freeform_entries")
+    .update({ content })
+    .eq("book_id", bookId)
+    .eq("entry_key", entryKey);
+
+  if (error) {
+    throw new Error(`Failed to save ${entryKey}: ${error.message}`);
+  }
+}
+
+export async function saveSlotText(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  sectionKey: SlotSectionKey;
+  slotIndex: number;
+  textValue: string;
+}): Promise<void> {
+  const { supabase, bookId, sectionKey, slotIndex, textValue } = params;
+  const { error } = await supabase
+    .from("diary_slot_entries")
+    .update({ text_value: textValue })
+    .eq("book_id", bookId)
+    .eq("section_key", sectionKey)
+    .eq("slot_index", slotIndex);
+
+  if (error) {
+    throw new Error(
+      `Failed to save ${sectionKey}[${slotIndex}]: ${error.message}`
+    );
+  }
+}
+
+export async function replaceSlotImage(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  sectionKey: "moodboard" | "dreams";
+  slotIndex: number;
+  file: File;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
+  const {
+    supabase,
+    userId,
+    bookId,
+    sectionKey,
+    slotIndex,
+    file,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const category: MediaCategory =
+    sectionKey === "moodboard" ? "moodboard" : "dream";
+
+  const uploaded = await uploadPrivateDiaryImage({
+    supabase,
+    userId,
+    bookId,
+    category,
+    file,
+  });
+
+  const { error: slotErr } = await supabase
+    .from("diary_slot_entries")
+    .update({
+      media_id: uploaded.asset.id,
+      preset_theme: null,
+    })
+    .eq("book_id", bookId)
+    .eq("section_key", sectionKey)
+    .eq("slot_index", slotIndex);
+
+  if (slotErr) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: uploaded.asset.id,
+      storagePath: uploaded.asset.storage_path,
+    }).catch(() => {});
+    throw new Error(`Failed to link slot image: ${slotErr.message}`);
+  }
+
+  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    }).catch(() => {});
+  }
+
+  return uploaded;
+}
+
+export async function clearSlotImage(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  sectionKey: "moodboard" | "dreams";
+  slotIndex: number;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<void> {
+  const {
+    supabase,
+    bookId,
+    sectionKey,
+    slotIndex,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const { error: slotErr } = await supabase
+    .from("diary_slot_entries")
+    .update({ media_id: null, preset_theme: null })
+    .eq("book_id", bookId)
+    .eq("section_key", sectionKey)
+    .eq("slot_index", slotIndex);
+
+  if (slotErr) {
+    throw new Error(`Failed to clear slot image: ${slotErr.message}`);
+  }
+
+  if (previousMediaId) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    });
+  }
+}

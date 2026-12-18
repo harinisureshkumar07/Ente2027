@@ -1,0 +1,166 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import {
+  createClient as createSupabaseAdminClient,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
+import { createClient } from "@/src/lib/supabase/server";
+import { getSupabaseEnv } from "@/src/lib/supabase/env";
+import {
+  DELETE_REAUTH_COOKIE,
+  verifyDeleteReauthToken,
+} from "@/src/lib/security/delete-reauth";
+
+const FRESH_AUTH_WINDOW_MS = 10 * 60 * 1000;
+const DIARY_MEDIA_BUCKET = "diary-media";
+
+async function listAllUserStoragePaths(
+  admin: SupabaseClient,
+  userId: string
+): Promise<string[]> {
+  const paths = new Set<string>();
+
+  // 1. Collect paths tracked in media_assets
+  const { data: assets, error: assetsErr } = await admin
+    .from("media_assets")
+    .select("storage_path")
+    .eq("user_id", userId)
+    .returns<Array<{ storage_path: string }>>();
+
+  if (assetsErr) {
+    throw new Error(`Failed to query user media records: ${assetsErr.message}`);
+  }
+
+  for (const row of assets ?? []) {
+    if (typeof row.storage_path === "string" && row.storage_path.length > 0) {
+      paths.add(row.storage_path);
+    }
+  }
+
+  // 2. Recursively list any objects under `<userId>/` in Storage
+  async function walk(prefix: string) {
+    const { data: entries, error: listErr } = await admin.storage
+      .from(DIARY_MEDIA_BUCKET)
+      .list(prefix, { limit: 1000 });
+
+    if (listErr) {
+      throw new Error(`Failed to list storage objects: ${listErr.message}`);
+    }
+
+    for (const item of entries ?? []) {
+      const fullPath = `${prefix}/${item.name}`;
+      if (item.id) {
+        paths.add(fullPath);
+      } else {
+        await walk(fullPath);
+      }
+    }
+  }
+
+  await walk(userId);
+  return Array.from(paths);
+}
+
+export async function POST() {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: userErr,
+    } = await supabase.auth.getUser();
+
+    if (userErr || !user) {
+      return NextResponse.json(
+        { ok: false, error: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
+    // Enforce fresh re-authentication (signed HttpOnly cookie + recent sign-in)
+    const cookieStore = await cookies();
+    const reauthToken = cookieStore.get(DELETE_REAUTH_COOKIE)?.value;
+    const lastSignInMs = user.last_sign_in_at
+      ? Date.parse(user.last_sign_in_at)
+      : 0;
+    if (
+      !verifyDeleteReauthToken(reauthToken, user.id) ||
+      !lastSignInMs ||
+      Date.now() - lastSignInMs > FRESH_AUTH_WINDOW_MS
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Please re-verify your identity before permanently deleting your account.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const serviceKey =
+      process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!serviceKey) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Account deletion is not configured on the server yet (missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY).",
+        },
+        { status: 500 }
+      );
+    }
+
+    const { supabaseUrl } = getSupabaseEnv();
+    const admin = createSupabaseAdminClient(supabaseUrl, serviceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
+
+    // 1. Delete all private Storage objects for this user first
+    const storagePaths = await listAllUserStoragePaths(admin, user.id);
+    if (storagePaths.length > 0) {
+      const { error: removeErr } = await admin.storage
+        .from(DIARY_MEDIA_BUCKET)
+        .remove(storagePaths);
+
+      if (removeErr) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Failed to delete stored media files: ${removeErr.message}`,
+          },
+          { status: 500 }
+        );
+      }
+    }
+
+    // 2. Delete the authenticated user (cascades profiles, diary_books, entries, and media_assets)
+    const { error: deleteUserErr } = await admin.auth.admin.deleteUser(user.id);
+    if (deleteUserErr) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Failed to delete account: ${deleteUserErr.message}`,
+        },
+        { status: 500 }
+      );
+    }
+
+    const response = NextResponse.json({ ok: true });
+    response.cookies.delete(DELETE_REAUTH_COOKIE);
+    return response;
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Unexpected error during account deletion.",
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/src/lib/supabase/server";
+import { attachDeleteReauthCookie } from "@/src/lib/security/delete-reauth";
+
+function getSafeNextPath(rawNext: string | null): string {
+  if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
+    return "/";
+  }
+  return rawNext;
+}
+
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get("code");
+  const next = getSafeNextPath(searchParams.get("next"));
+  const errorDesc =
+    searchParams.get("error_description") ?? searchParams.get("error");
+
+  if (errorDesc) {
+    const url = new URL("/login", origin);
+    url.searchParams.set("error", errorDesc);
+    return NextResponse.redirect(url);
+  }
+
+  if (code) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const response = NextResponse.redirect(`${origin}${next}`);
+      if (
+        next.startsWith("/profile?deleteVerified=google") &&
+        data.user?.id
+      ) {
+        attachDeleteReauthCookie(response, data.user.id);
+      }
+      return response;
+    }
+    const url = new URL("/login", origin);
+    url.searchParams.set("error", error.message);
+    return NextResponse.redirect(url);
+  }
+
+  return NextResponse.redirect(`${origin}${next}`);
+}

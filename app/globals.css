@@ -1,26 +1,305 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fdf5e2;
-  --foreground: #682412;
-  --ente-cream: #fdf5e2;
-  --ente-mustard: #e1a336;
-  --ente-orange: #b95023;
-  --ente-brown: #682412;
-  --ente-olive: #5c5c2a;
-  --ente-forest: #3b462e;
+  /* Brand Palette */
+  --ente-cream: #FDF5E2;
+  --ente-mustard: #E1A336;
+  --ente-burnt-orange: #B95023;
+  --ente-deep-brown: #682412;
+  --ente-olive: #5C5C2A;
+  --ente-forest-olive: #3B462E;
+  --ente-black: #000000;
+  --ente-white: #FFFFFF;
+
+  /* Screen-based Semantic Roles */
+  --ente-canvas: #FDF5E2;
+  --ente-surface: #FFFFFF;
+  --ente-ink: #682412;
+  --ente-text-supporting: #3B462E;
+  --ente-action-primary: #682412;
+  --ente-action-on-primary: #FFFFFF;
+  --ente-border-default: #682412;
+  --ente-focus: #B95023;
+  --ente-feedback-error: #682412;
+  --ente-feedback-success: #3B462E;
+  --ente-accent: #E1A336;
+  --ente-text-placeholder: #7A7A7A;
+  --ente-text-muted: #6B665C;
+  --ente-surface-disabled: #EEE7D7;
+  --ente-blush: #FBE9E7;
+  --ente-paper-edge: #E9DEC9;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-shrikhand);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--ente-canvas);
+  --color-surface: var(--ente-surface);
+  --color-ink: var(--ente-ink);
+  --color-mustard: var(--ente-mustard);
+  --color-burnt-orange: var(--ente-burnt-orange);
+  --color-deep-brown: var(--ente-deep-brown);
+  --color-olive: var(--ente-olive);
+  --color-forest-olive: var(--ente-forest-olive);
+  --color-muted: var(--ente-text-muted);
+  --color-placeholder: var(--ente-text-placeholder);
+  --color-disabled: var(--ente-surface-disabled);
+  --color-blush: var(--ente-blush);
+
+  --font-sans: var(--font-afacad), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bagel), var(--font-belanosima), serif;
+  --font-aladin: var(--font-aladin), serif;
+  --font-boldonse: var(--font-boldonse), sans-serif;
+  --font-amaranth: var(--font-amaranth), serif;
+  --font-amatic: var(--font-amatic), cursive;
+  --font-belanosima: var(--font-belanosima), sans-serif;
+  --font-year: "Cooper Black", var(--font-bagel), serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background-color: var(--ente-canvas);
+  color: var(--ente-ink);
+  font-family: var(--font-afacad), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4EAD3;
+}
+::-webkit-scrollbar-thumb {
+  background: #C9B89A;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #682412;
+}
+
+/* Spiral notebook subtle paper grain */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(104, 36, 18, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(225, 163, 54, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* Print / PDF export styling */
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+   3D Real Book Open / Close / Page-Turn Physics
+   ========================================================= */
+.book-stage {
+  perspective: 2200px;
+  perspective-origin: 50% 45%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Cover opening (Page 1 -> Page 2): hinges on left spine, swings 0 -> -180deg */
+@keyframes bookCoverOpen {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  35% {
+    transform: rotateY(-58deg) scale(1.025);
+  }
+  100% {
+    transform: rotateY(-180deg) scale(1);
+  }
+}
+
+/* Cover closing (Page 2 -> Page 1): hinges on left spine, swings -180 -> 0deg */
+@keyframes bookCoverClose {
+  0% {
+    transform: rotateY(-180deg) scale(1);
+  }
+  65% {
+    transform: rotateY(-58deg) scale(1.025);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+/* Spread shifts smoothly from centered cover -> centered 2-page spread */
+@keyframes bookSpreadSlideIn {
+  0% {
+    transform: translateX(-25%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes bookSpreadSlideOut {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-25%);
+  }
+}
+
+/* Forward page flip (right leaf hinges at left center spine: 0 -> -180deg) */
+@keyframes bookLeafFlipNext {
+  0% {
+    transform: rotateY(0deg);
+  }
+  40% {
+    transform: rotateY(-74deg) skewY(-0.6deg);
+  }
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+
+/* Backward page flip (left leaf hinges at right center spine: 0 -> 180deg) */
+@keyframes bookLeafFlipPrev {
+  0% {
+    transform: rotateY(0deg);
+  }
+  40% {
+    transform: rotateY(74deg) skewY(0.6deg);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+
+/* Dynamic cast shadow across the book spine mid-flip */
+@keyframes flipShadowPulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  48% {
+    opacity: 0.45;
+  }
+}
+
+/* Mobile single-page card flip */
+@keyframes mobileFlipNext {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  48% {
+    transform: rotateY(-88deg);
+    opacity: 0.65;
+  }
+  52% {
+    transform: rotateY(88deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes mobileFlipPrev {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  48% {
+    transform: rotateY(88deg);
+    opacity: 0.65;
+  }
+  52% {
+    transform: rotateY(-88deg);
+    opacity: 0.65;
+  }
+  100% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-book-cover-open {
+  transform-origin: left center;
+  animation: bookCoverOpen 860ms cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+}
+
+.animate-book-cover-close {
+  transform-origin: left center;
+  animation: bookCoverClose 860ms cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+}
+
+.animate-book-slide-in {
+  animation: bookSpreadSlideIn 860ms cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+}
+
+.animate-book-slide-out {
+  animation: bookSpreadSlideOut 860ms cubic-bezier(0.24, 0.82, 0.32, 1) forwards;
+}
+
+.animate-leaf-next {
+  transform-origin: left center;
+  animation: bookLeafFlipNext 720ms cubic-bezier(0.26, 0.8, 0.32, 1) forwards;
+}
+
+.animate-leaf-prev {
+  transform-origin: right center;
+  animation: bookLeafFlipPrev 720ms cubic-bezier(0.26, 0.8, 0.32, 1) forwards;
+}
+
+.animate-flip-shadow {
+  animation: flipShadowPulse 760ms ease-in-out forwards;
+}
+
+.animate-mobile-flip-next {
+  animation: mobileFlipNext 540ms ease-in-out forwards;
+}
+
+.animate-mobile-flip-prev {
+  animation: mobileFlipPrev 540ms ease-in-out forwards;
+}
+
+@keyframes revealOpenBase {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  28%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes hideCloseBase {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  88%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-reveal-open-base {
+  animation: revealOpenBase 860ms ease-out forwards;
+}
+
+.animate-hide-close-base {
+  animation: hideCloseBase 860ms ease-in forwards;
+}
+
