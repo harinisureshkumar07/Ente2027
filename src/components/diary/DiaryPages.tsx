@@ -1185,7 +1185,7 @@ function MonthTimelineLeftPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[719px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[737px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         {/* Subtle decorative background artwork */}
@@ -1259,7 +1259,7 @@ function MonthTimelineLeftPage({
 
   return (
     <div
-      className="relative h-full min-h-[719px] px-5 py-6 sm:px-7 sm:py-7 flex flex-col justify-between overflow-hidden"
+      className="relative h-full min-h-[737px] px-5 py-6 sm:px-7 sm:py-7 flex flex-col justify-between overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div
@@ -1341,7 +1341,7 @@ function MonthTimelineRightPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[719px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[737px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         <div
@@ -1399,7 +1399,7 @@ function MonthTimelineRightPage({
   // Page 2 Right: Monthly MIND - கதை
   return (
     <div
-      className="relative h-full min-h-[719px] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-hidden"
+      className="relative h-full min-h-[737px] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div

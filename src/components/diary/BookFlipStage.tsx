@@ -149,7 +149,7 @@ export function BookFlipStage({
         >
           {/* Base Right Half of the Open Olive Book */}
           <div
-            className={`relative w-full grid grid-cols-2 lg:h-[719px] ${
+            className={`relative w-full grid grid-cols-2 lg:h-[737px] ${
               isOpening ? "animate-reveal-open-base" : "animate-hide-close-base"
             }`}
           >
