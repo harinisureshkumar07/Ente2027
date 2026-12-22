@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { TOTAL_ACTIVE_PAGES } from "@/src/lib/diary-modules";
 import { createClient } from "@/src/lib/supabase/client";
 import {
   clearMonthPhotoSlot,
@@ -472,7 +473,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         const saved = window.localStorage.getItem(PAGE_PREF_KEY);
         if (saved) {
           const parsed = Number(saved);
-          if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 30) {
+          if (Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_ACTIVE_PAGES) {
             setCurrentPageState(parsed);
           }
         }
@@ -591,7 +592,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   const setCurrentPage = useCallback(
     (page: number) => {
       void flushPendingSaves();
-      const clamped = Math.max(1, Math.min(30, page));
+      const clamped = Math.max(1, Math.min(TOTAL_ACTIVE_PAGES, page));
       setCurrentPageState(clamped);
       try {
         window.localStorage.setItem(PAGE_PREF_KEY, String(clamped));
@@ -1421,30 +1422,16 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       pages.manifestationWish.trim().length > 0;
     if (hasPage04Content) count++;
 
-    if (
-      pages.booksAndFilms.trim().length > 0 ||
-      pages.soundtrack2027.trim().length > 0 ||
-      pages.gratitudeAnchors.trim().length > 0
-    ) {
-      count++;
-    }
-    if (
-      pages.predictions.some((p) => p.trim().length > 0) ||
-      pages.futureLetter.trim().length > 0
-    ) {
-      count++;
-    }
     Object.values(pages.months).forEach((m) => {
       if (Object.keys(m.dayNotes).length > 0) count++;
       if (
         m.reflection.trim().length > 0 ||
-        m.bigWin.trim().length > 0 ||
-        Boolean(m.highlightImage)
+        (m.photoDump ?? []).some(Boolean)
       ) {
         count++;
       }
     });
-    return Math.min(30, count);
+    return Math.min(TOTAL_ACTIVE_PAGES, count);
   })();
 
   return (

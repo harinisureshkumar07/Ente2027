@@ -199,7 +199,7 @@ export function DiaryHome() {
       </div>
 
       {/* Main Diary Canvas */}
-      <main className="flex-1 w-full max-w-[1160px] mx-auto px-5 sm:px-8 pt-8 pb-14">
+      <main className="flex-1 w-full max-w-[1230px] mx-auto px-5 sm:px-8 pt-8 pb-14">
         {/* Chapter Eyebrow & Heading */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
@@ -223,7 +223,7 @@ export function DiaryHome() {
               onClick={() => setShowPageDrawer((v) => !v)}
               className="inline-flex items-center gap-2 rounded-full border border-[#682412]/40 bg-white/80 hover:bg-white px-4 py-1.5 text-[13px] font-semibold text-[#682412] transition-colors cursor-pointer"
             >
-              <span>Timeline (Pages 1–30)</span>
+              <span>Timeline (Pages 1–{TOTAL_ACTIVE_PAGES})</span>
               <span className="text-[11px] rounded-full bg-[#E1A336]/40 px-2 py-0.5">
                 {String(displayPage).padStart(2, "0")}
               </span>
@@ -231,12 +231,12 @@ export function DiaryHome() {
           </div>
         </div>
 
-        {/* Collapsible 1-30 Page Strip */}
+        {/* Collapsible 1-28 Page Strip */}
         {showPageDrawer && !previewUpcoming && (
           <div className="mb-6 rounded-[20px] border border-[#682412]/25 bg-white/85 p-4 shadow-sm no-print">
             <div className="flex items-center justify-between mb-2.5">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#682412]">
-                Jump to Page (01 – 30 Active · 31–50 Reserved for 3 Future Modules)
+                Jump to Page (01 – {TOTAL_ACTIVE_PAGES} Active · Future Chapters Coming Soon)
               </p>
               <button
                 type="button"

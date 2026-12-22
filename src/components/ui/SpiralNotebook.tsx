@@ -81,7 +81,7 @@ export function SpreadSpiralNotebook({
   if (variant === "edge-to-edge") {
     return (
       <div
-        className={`relative w-full max-w-[1180px] mx-auto rounded-[10px] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden ${className}`}
+        className={`relative w-full max-w-[1166px] mx-auto lg:h-[719px] lg:aspect-[1166/719] rounded-[10px] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden ${className}`}
       >
         {/* Subtle center spine crease shadow */}
         <div
@@ -89,9 +89,9 @@ export function SpreadSpiralNotebook({
           className="pointer-events-none hidden lg:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-10 bg-gradient-to-r from-black/0 via-black/25 to-black/0 z-20"
         />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 items-stretch min-h-[719px]">
+        <div className="relative z-10 h-full grid grid-cols-1 lg:grid-cols-2 items-stretch">
           {/* Left Page */}
-          <div className={`relative flex flex-col overflow-hidden ${leftSurfaceClassName}`}>
+          <div className={`relative h-full flex flex-col overflow-hidden ${leftSurfaceClassName}`}>
             {leftPage}
           </div>
 
@@ -108,7 +108,7 @@ export function SpreadSpiralNotebook({
           </div>
 
           {/* Right Page */}
-          <div className={`relative flex flex-col overflow-hidden ${rightSurfaceClassName}`}>
+          <div className={`relative h-full flex flex-col overflow-hidden ${rightSurfaceClassName}`}>
             {rightPage}
           </div>
         </div>
@@ -118,7 +118,7 @@ export function SpreadSpiralNotebook({
 
   return (
     <div
-      className={`relative w-full max-w-[1060px] mx-auto rounded-[10px] bg-[#3C462E] p-3 sm:p-5 shadow-[0_26px_64px_rgba(40,46,30,0.38)] overflow-hidden ${className}`}
+      className={`relative w-full max-w-[1166px] mx-auto lg:h-[719px] lg:aspect-[1166/719] rounded-[10px] bg-[#3C462E] p-3 sm:p-5 shadow-[0_26px_64px_rgba(40,46,30,0.38)] overflow-hidden ${className}`}
     >
       {/* Supplied decorative arch stripes along outer & center edges */}
       <Image
@@ -170,9 +170,9 @@ export function SpreadSpiralNotebook({
         className="pointer-events-none hidden lg:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-10 bg-gradient-to-r from-black/0 via-black/25 to-black/0 z-10"
       />
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0 items-stretch">
+      <div className="relative z-10 h-full grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-0 items-stretch">
         {/* Left Page */}
-        <div className="relative lg:pr-6 flex flex-col">{leftPage}</div>
+        <div className="relative h-full lg:pr-6 flex flex-col overflow-hidden">{leftPage}</div>
 
         {/* Center Spiral Spine (desktop) */}
         <div
@@ -187,7 +187,7 @@ export function SpreadSpiralNotebook({
         </div>
 
         {/* Right Page */}
-        <div className="relative lg:pl-6 flex flex-col">{rightPage}</div>
+        <div className="relative h-full lg:pl-6 flex flex-col overflow-hidden">{rightPage}</div>
       </div>
     </div>
   );

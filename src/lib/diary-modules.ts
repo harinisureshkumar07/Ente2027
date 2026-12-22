@@ -18,8 +18,8 @@ export interface DiaryModuleMeta {
   upcomingFeatures?: string[];
 }
 
-export const TOTAL_ACTIVE_PAGES = 30;
-export const TOTAL_ROADMAP_PAGES = 50;
+export const TOTAL_ACTIVE_PAGES = 28;
+export const TOTAL_ROADMAP_PAGES = 48;
 
 export const DIARY_MODULES: DiaryModuleMeta[] = [
   {
@@ -29,7 +29,7 @@ export const DIARY_MODULES: DiaryModuleMeta[] = [
     title: "Before the Year Begins",
     subtitle: "My expectations, dreams and little promises.",
     pageStart: 1,
-    pageEnd: 6,
+    pageEnd: 4,
     status: "active",
   },
   {
@@ -38,60 +38,39 @@ export const DIARY_MODULES: DiaryModuleMeta[] = [
     chapterCode: "02 · TIMELINE",
     title: "Month by Month",
     subtitle: "Your 2027 calendar moments, milestones & monthly reflections.",
-    pageStart: 7,
-    pageEnd: 30,
+    pageStart: 5,
+    pageEnd: 28,
     status: "active",
   },
   {
     id: "my-unfiltered-mind",
     navLabel: "My Unfiltered Mind",
-    chapterCode: "03 · MODULE 1 (UPCOMING)",
+    chapterCode: "03 · FUTURE CHAPTER",
     title: "My Unfiltered Mind",
-    subtitle: "Late-night thoughts, brain dumps & unfiltered confessions.",
-    pageStart: 31,
-    pageEnd: 38,
+    subtitle: "Coming Soon",
+    pageStart: 29,
+    pageEnd: 36,
     status: "upcoming",
-    upcomingSummary:
-      "Future Module 1 of 3 — reserved for free-form thought streams, mood check-ins, and prompt cards.",
-    upcomingFeatures: [
-      "Unfiltered midnight journal prompts",
-      "Mood & energy tagging stickers",
-      "Quick rant & gratitude flip-cards",
-    ],
   },
   {
     id: "my-little-universe",
     navLabel: "My Little Universe",
-    chapterCode: "04 · MODULE 2 (UPCOMING)",
+    chapterCode: "04 · FUTURE CHAPTER",
     title: "My Little Universe",
-    subtitle: "Your favorite people, comfort places, playlists & keepsakes.",
-    pageStart: 39,
-    pageEnd: 44,
+    subtitle: "Coming Soon",
+    pageStart: 37,
+    pageEnd: 42,
     status: "upcoming",
-    upcomingSummary:
-      "Future Module 2 of 3 — reserved for your inner circle, soundtracks, and pocket polaroids.",
-    upcomingFeatures: [
-      "Circle of people & shared memories",
-      "2027 soundtrack & film log",
-      "Comfort cafés, corners & travel pins",
-    ],
   },
   {
     id: "the-year-i-lived",
     navLabel: "The Year I Lived",
-    chapterCode: "05 · MODULE 3 (UPCOMING)",
+    chapterCode: "05 · FUTURE CHAPTER",
     title: "The Year I Lived",
-    subtitle: "Year-in-review reflections, wins & letters to 2028.",
-    pageStart: 45,
-    pageEnd: 50,
+    subtitle: "Coming Soon",
+    pageStart: 43,
+    pageEnd: 48,
     status: "upcoming",
-    upcomingSummary:
-      "Future Module 3 of 3 — reserved for your 2027 year-end wrap, favorite snapshot, and closing seal.",
-    upcomingFeatures: [
-      "Top 12 moments of 2027",
-      "Promises kept & lessons learned",
-      "Sealed time-capsule export",
-    ],
   },
 ];
 
@@ -213,22 +192,16 @@ export function getPageMeta(page: number): {
     return { page: 1, module: mod, label: "Cover · Ente '27" };
   }
   if (clamped === 2) {
-    return { page: 2, module: mod, label: "நம்ம 2027-era & Reflection" };
+    return { page: 2, module: mod, label: "Namma 2027 Era & Un Manasu Ena Soludhu" };
   }
   if (clamped === 3) {
-    return { page: 3, module: mod, label: "Resolution ena-bhaa & Dreams" };
+    return { page: 3, module: mod, label: "Resolution Ena Bhaa & Oru Naal Sondhamaagum" };
   }
   if (clamped === 4) {
-    return { page: 4, module: mod, label: "Oru naal, Oru Payanam & 11:11" };
-  }
-  if (clamped === 5) {
-    return { page: 5, module: mod, label: "Culture Log & Gratitude" };
-  }
-  if (clamped === 6) {
-    return { page: 6, module: mod, label: "Letter to Dec 2027 Me" };
+    return { page: 4, module: mod, label: "Oru Naal Oru Payanam & 11:11 Manifestation" };
   }
 
-  const offset = clamped - 7;
+  const offset = clamped - 5;
   const monthIndex = Math.floor(offset / 2);
   const monthHalf = offset % 2 === 0 ? "calendar" : "reflection";
   const month = MONTHS_2027[monthIndex] ?? MONTHS_2027[0];

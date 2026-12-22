@@ -6,6 +6,7 @@ import { ChillDuckCoverArtwork } from "@/src/components/ui/Artwork";
 import { SpreadSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
 import {
   MONTH_BY_MONTH_THEMES,
+  TOTAL_ACTIVE_PAGES,
   getPageMeta,
 } from "@/src/lib/diary-modules";
 import {
@@ -48,7 +49,7 @@ export function BookFlipStage({
       ) {
         return;
       }
-      if (e.key === "ArrowRight" && currentPage < 30) {
+      if (e.key === "ArrowRight" && currentPage < TOTAL_ACTIVE_PAGES) {
         onFlipTo(currentPage + 1);
       } else if (e.key === "ArrowLeft" && currentPage > 1) {
         onFlipTo(currentPage - 1);
@@ -76,7 +77,7 @@ export function BookFlipStage({
     const dx = e.clientX - swipeStartX.current;
     swipeStartX.current = null;
     if (Math.abs(dx) < 48) return;
-    if (dx < 0 && currentPage < 30) {
+    if (dx < 0 && currentPage < TOTAL_ACTIVE_PAGES) {
       onFlipTo(currentPage + 1);
     } else if (dx > 0 && currentPage > 1) {
       onFlipTo(currentPage - 1);
@@ -123,7 +124,7 @@ export function BookFlipStage({
           variant={
             currentPage === 3 ||
             currentPage === 4 ||
-            (currentPage >= 7 && currentPage <= 30)
+            (currentPage >= 5 && currentPage <= TOTAL_ACTIVE_PAGES)
               ? "edge-to-edge"
               : "olive-frame"
           }
@@ -142,13 +143,13 @@ export function BookFlipStage({
       <div className="book-stage w-full overflow-visible">
         {/* Desktop 3D Book Opening / Closing */}
         <div
-          className={`hidden lg:block relative w-full max-w-[1180px] mx-auto preserve-3d ${
+          className={`hidden lg:block relative w-full max-w-[1166px] mx-auto preserve-3d ${
             isOpening ? "animate-book-slide-in" : "animate-book-slide-out"
           }`}
         >
           {/* Base Right Half of the Open Olive Book */}
           <div
-            className={`relative w-full grid grid-cols-2 min-h-[719px] ${
+            className={`relative w-full grid grid-cols-2 lg:h-[719px] ${
               isOpening ? "animate-reveal-open-base" : "animate-hide-close-base"
             }`}
           >
@@ -250,11 +251,11 @@ export function BookFlipStage({
   const baseRightPage = isNext ? transition.toPage : transition.fromPage;
 
   const isEdgeToEdge = (p: number) =>
-    p === 3 || p === 4 || (p >= 7 && p <= 30);
+    p === 3 || p === 4 || (p >= 5 && p <= TOTAL_ACTIVE_PAGES);
   const getLeafSurface = (p: number, side: "left" | "right") => {
     if (p === 3) return "bg-[#B84F24]";
     if (p === 4) return side === "left" ? "bg-[#FFF5E3]" : "bg-[#123F70]";
-    if (p >= 7 && p <= 30) {
+    if (p >= 5 && p <= TOTAL_ACTIVE_PAGES) {
       const meta = getPageMeta(p);
       const theme =
         MONTH_BY_MONTH_THEMES[meta.monthIndex ?? 0] ??
@@ -267,7 +268,7 @@ export function BookFlipStage({
   return (
     <div className="book-stage w-full">
       {/* Desktop 2-page spread with live turning leaf */}
-      <div className="hidden lg:block relative w-full max-w-[1180px] mx-auto preserve-3d">
+      <div className="hidden lg:block relative w-full max-w-[1166px] mx-auto preserve-3d">
         <SpreadSpiralNotebook
           variant={isEdgeToEdge(transition.toPage) ? "edge-to-edge" : "olive-frame"}
           leftSurfaceClassName={

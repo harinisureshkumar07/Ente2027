@@ -16,7 +16,6 @@ import {
   SelfCarePresetIllustration,
 } from "@/src/components/ui/Artwork";
 import { SpreadSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
-import { EnteButton } from "@/src/components/ui/EnteButton";
 
 function PolaroidCard({
   slot,
@@ -909,159 +908,19 @@ function PageFourManifestationRight() {
 }
 
 function BeforeYearLeftPage({ page }: { page: number }) {
-  const { pages, updatePages } = useDiary();
-
   if (page === 3) {
     return <PageThreeResolutionsLeft />;
   }
 
-  if (page === 4) {
-    return <PageFourManifestationLeft />;
-  }
-
-  if (page === 5) {
-    return (
-      <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-7 h-full flex flex-col gap-4">
-        <div>
-          <p className="text-[11px] font-bold tracking-[2px] text-[#B95023] uppercase">
-            PAGE 05 · CULTURE SHELF
-          </p>
-          <h3 className="font-aladin text-[32px] text-[#682412] mt-1">
-            Reading, Films &amp; Soundtrack
-          </h3>
-        </div>
-        <div>
-          <label className="text-[14px] font-semibold text-[#682412] block mb-1.5">
-            Books &amp; Films Wishlist
-          </label>
-          <textarea
-            rows={4}
-            value={pages.booksAndFilms}
-            onChange={(e) =>
-              updatePages((prev) => ({
-                ...prev,
-                booksAndFilms: e.target.value,
-              }))
-            }
-            className="w-full rounded-[16px] border border-[#682412] bg-white p-3.5 text-[15px] text-[#682412] focus:outline-none focus:border-[#B95023]"
-          />
-        </div>
-        <div>
-          <label className="text-[14px] font-semibold text-[#682412] block mb-1.5">
-            2027 Soundtrack &amp; Artists
-          </label>
-          <textarea
-            rows={4}
-            value={pages.soundtrack2027}
-            onChange={(e) =>
-              updatePages((prev) => ({
-                ...prev,
-                soundtrack2027: e.target.value,
-              }))
-            }
-            className="w-full rounded-[16px] border border-[#682412] bg-white p-3.5 text-[15px] text-[#682412] focus:outline-none focus:border-[#B95023]"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-7 h-full flex flex-col justify-between">
-      <div>
-        <p className="text-[11px] font-bold tracking-[2px] text-[#B95023] uppercase">
-          PAGE 06 · TIME CAPSULE
-        </p>
-        <h3 className="font-aladin text-[32px] text-[#682412] mt-1 mb-2">
-          3 Predictions for 2027
-        </h3>
-        <p className="text-[14px] text-[#3B462E] mb-4">
-          Guess what will surprise you most by December 2027.
-        </p>
-        <div className="flex flex-col gap-3">
-          {pages.predictions.map((pred, idx) => (
-            <div key={idx} className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-full bg-[#E1A336] text-[#682412] font-bold text-[13px] flex items-center justify-center shrink-0">
-                0{idx + 1}
-              </span>
-              <input
-                type="text"
-                value={pred}
-                onChange={(e) => {
-                  const next: [string, string, string] = [
-                    ...pages.predictions,
-                  ] as [string, string, string];
-                  next[idx] = e.target.value;
-                  updatePages((prev) => ({ ...prev, predictions: next }));
-                }}
-                className="flex-1 rounded-[14px] border border-[#682412] bg-white px-3.5 py-2 text-[14px] text-[#682412] focus:outline-none focus:border-[#B95023]"
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-6 rounded-[16px] bg-[#E1A336]/20 border border-[#E1A336] p-4">
-        <p className="text-[12px] font-bold uppercase tracking-wider text-[#682412]">
-          Next Up: Month by Month Timeline (Pages 07–30)
-        </p>
-        <p className="text-[13px] text-[#3B462E] mt-1">
-          Flip to Page 07 to start logging your January–December 2027 dates!
-        </p>
-      </div>
-    </div>
-  );
+  return <PageFourManifestationLeft />;
 }
 
 function BeforeYearRightPage({ page }: { page: number }) {
-  const { pages, updatePages } = useDiary();
-
   if (page === 3) {
     return <PageThreeResolutionsRight />;
   }
 
-  if (page === 4) {
-    return <PageFourManifestationRight />;
-  }
-
-  if (page === 5) {
-    return (
-      <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-7 h-full flex flex-col">
-        <p className="text-[11px] font-bold tracking-[2px] text-[#B95023] uppercase">
-          THANKFUL HEART
-        </p>
-        <h3 className="font-aladin text-[32px] text-[#682412] mt-1 mb-3">
-          Gratitude Anchors
-        </h3>
-        <textarea
-          value={pages.gratitudeAnchors}
-          onChange={(e) =>
-            updatePages((prev) => ({
-              ...prev,
-              gratitudeAnchors: e.target.value,
-            }))
-          }
-          placeholder="People, places, and tiny everyday things I never want to take for granted..."
-          className="w-full flex-1 min-h-[280px] rounded-[16px] border border-[#682412] bg-white p-4 text-[16px] leading-7 text-[#682412] focus:outline-none focus:border-[#B95023] resize-none"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-7 h-full flex flex-col">
-      <h3 className="font-aladin text-[32px] text-[#682412] mb-3">
-        Letter to December 2027 Me
-      </h3>
-      <textarea
-        value={pages.futureLetter}
-        onChange={(e) =>
-          updatePages((prev) => ({ ...prev, futureLetter: e.target.value }))
-        }
-        className="w-full flex-1 min-h-[300px] rounded-[16px] border border-[#682412] bg-white p-4 text-[16px] leading-7 text-[#682412] focus:outline-none focus:border-[#B95023] resize-none"
-      />
-    </div>
-  );
+  return <PageFourManifestationRight />;
 }
 
 function CalendarDayCard({
@@ -1599,7 +1458,7 @@ function MonthTimelineRightPage({
 
 export function SpreadLeftPage({ page }: { page: number }) {
   if (page <= 2) return <PageTwoLeft />;
-  if (page <= 6) return <BeforeYearLeftPage page={page} />;
+  if (page <= 4) return <BeforeYearLeftPage page={page} />;
   const meta = getPageMeta(page);
   return (
     <MonthTimelineLeftPage
@@ -1612,7 +1471,7 @@ export function SpreadLeftPage({ page }: { page: number }) {
 
 export function SpreadRightPage({ page }: { page: number }) {
   if (page <= 2) return <PageTwoRight />;
-  if (page <= 6) return <BeforeYearRightPage page={page} />;
+  if (page <= 4) return <BeforeYearRightPage page={page} />;
   const meta = getPageMeta(page);
   return (
     <MonthTimelineRightPage
@@ -1624,7 +1483,7 @@ export function SpreadRightPage({ page }: { page: number }) {
 }
 
 export function OpenBookSpreadView({ page }: { page: number }) {
-  const isEdgeToEdge = page === 3 || page === 4 || (page >= 7 && page <= 30);
+  const isEdgeToEdge = page === 3 || page === 4 || (page >= 5 && page <= 28);
   return (
     <SpreadSpiralNotebook
       variant={isEdgeToEdge ? "edge-to-edge" : "olive-frame"}
@@ -1636,68 +1495,24 @@ export function OpenBookSpreadView({ page }: { page: number }) {
 
 export function UpcomingModulePreview({
   moduleMeta,
-  onReturnToActive,
 }: {
   moduleMeta: DiaryModuleMeta;
-  onReturnToActive: () => void;
+  onReturnToActive?: () => void;
 }) {
   return (
     <SpreadSpiralNotebook
       leftPage={
-        <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-8 h-full flex flex-col justify-between">
-          <div>
-            <span className="inline-flex items-center rounded-full bg-[#E1A336] px-3.5 py-1 text-[11px] font-bold tracking-[0.14em] text-[#682412] uppercase">
-              FUTURE MODULE SLOT
-            </span>
-            <h3 className="font-aladin text-[38px] text-[#682412] mt-3 leading-tight">
-              {moduleMeta.title}
-            </h3>
-            <p className="text-[15px] text-[#3B462E] mt-2 leading-6">
-              {moduleMeta.upcomingSummary}
-            </p>
-          </div>
-
-          <div className="mt-6 rounded-[16px] border border-[#682412]/25 bg-white p-4">
-            <p className="text-[12px] font-bold uppercase tracking-wider text-[#B95023]">
-              Reserved Spread Range
-            </p>
-            <p className="font-amaranth text-[26px] font-bold text-[#682412] mt-0.5">
-              Pages {moduleMeta.pageStart} – {moduleMeta.pageEnd}
-            </p>
-            <p className="text-[13px] text-[#6B665C] mt-1">
-              Ready to plug into the Ente &rsquo;27 module registry (`src/lib/diary-modules.ts`).
-            </p>
-          </div>
+        <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-8 h-full flex flex-col items-center justify-center text-center">
+          <h3 className="font-aladin text-[40px] sm:text-[46px] text-[#682412] leading-tight">
+            {moduleMeta.title}
+          </h3>
         </div>
       }
       rightPage={
-        <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-8 h-full flex flex-col justify-between">
-          <div>
-            <h4 className="font-aladin text-[30px] text-[#682412]">
-              What&rsquo;s Planned Here
-            </h4>
-            <ul className="mt-4 flex flex-col gap-3">
-              {(moduleMeta.upcomingFeatures ?? []).map((feat, i) => (
-                <li
-                  key={feat}
-                  className="flex items-center gap-3 rounded-[14px] bg-white border border-[#682412]/20 px-4 py-3"
-                >
-                  <span className="w-7 h-7 rounded-full bg-[#5C5C2A] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
-                    0{i + 1}
-                  </span>
-                  <span className="text-[15px] font-medium text-[#682412]">
-                    {feat}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-[#682412]/15 flex justify-end">
-            <EnteButton type="button" onClick={onReturnToActive}>
-              Back to Active Pages (1 – 30)
-            </EnteButton>
-          </div>
+        <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-6 sm:p-8 h-full flex flex-col items-center justify-center text-center">
+          <p className="font-aladin text-[36px] sm:text-[44px] text-[#682412]">
+            Coming Soon
+          </p>
         </div>
       }
     />
