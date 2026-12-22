@@ -271,6 +271,35 @@ function detectAuthProvider(supabaseUser: {
   return "email";
 }
 
+function getLocalMonthsKey(userId: string) {
+  return `ente_2027_months_${userId}`;
+}
+
+function readLocalMonths(userId: string): Record<number, Partial<MonthMemory>> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(getLocalMonthsKey(userId));
+    return raw ? (JSON.parse(raw) as Record<number, Partial<MonthMemory>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalMonth(userId: string, monthIndex: number, memory: MonthMemory) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = readLocalMonths(userId);
+    current[monthIndex] = {
+      dayNotes: memory.dayNotes,
+      reflection: memory.reflection,
+      photoDump: memory.photoDump,
+    };
+    window.localStorage.setItem(getLocalMonthsKey(userId), JSON.stringify(current));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 function mapSlotsToPages(
   slotEntries: DiarySlotRow[],
   freeformEntries: Array<{ entry_key: FreeformEntryKey; content: string }>,
@@ -404,15 +433,28 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         avatarStoragePath: loaded.avatarStoragePath,
         authProvider: detectAuthProvider(authUser),
       });
-      setPages(
-        mapSlotsToPages(
-          loaded.slotEntries,
-          loaded.freeformEntries,
-          loaded.mediaById,
-          loaded.monthEntries,
-          loaded.monthPhotos
-        )
+      const mapped = mapSlotsToPages(
+        loaded.slotEntries,
+        loaded.freeformEntries,
+        loaded.mediaById,
+        loaded.monthEntries,
+        loaded.monthPhotos
       );
+      if (loaded.monthEntries.length === 0) {
+        const localMonths = readLocalMonths(authUser.id);
+        for (const [k, v] of Object.entries(localMonths)) {
+          const idx = Number(k);
+          if (idx >= 0 && idx <= 11 && mapped.months[idx]) {
+            mapped.months[idx] = {
+              ...mapped.months[idx],
+              dayNotes: v.dayNotes ?? mapped.months[idx].dayNotes,
+              reflection: v.reflection ?? mapped.months[idx].reflection,
+              photoDump: v.photoDump ?? mapped.months[idx].photoDump,
+            };
+          }
+        }
+      }
+      setPages(mapped);
       setSaveError(null);
     } catch (err) {
       setSaveError(
@@ -965,11 +1007,14 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           [monthIndex]: merged,
         },
       }));
+      if (user.id) {
+        writeLocalMonth(user.id, monthIndex, merged);
+      }
       if ("dayNotes" in patch || "reflection" in patch) {
         scheduleMonthSave(monthIndex, merged.dayNotes, merged.reflection);
       }
     },
-    [authStatus, currentPage, requestGuestAuth, scheduleMonthSave]
+    [authStatus, currentPage, requestGuestAuth, scheduleMonthSave, user.id]
   );
 
   const uploadMonthPhoto = useCallback(

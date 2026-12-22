@@ -365,6 +365,16 @@ export async function clearSlotImage(params: {
   }
 }
 
+export function isMissingMonthTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const msg = error.message ?? "";
+  return (
+    error.code === "PGRST205" ||
+    msg.includes("schema cache") ||
+    msg.includes("does not exist")
+  );
+}
+
 export async function saveMonthEntryText(params: {
   supabase: SupabaseClient;
   userId: string;
@@ -386,6 +396,9 @@ export async function saveMonthEntryText(params: {
   );
 
   if (error) {
+    if (isMissingMonthTableError(error)) {
+      return;
+    }
     throw new Error(`Failed to save month ${monthIndex}: ${error.message}`);
   }
 }
