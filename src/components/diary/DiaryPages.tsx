@@ -1061,7 +1061,7 @@ function PhotoDumpFilmstripSlot({
   };
 
   return (
-    <div className="group relative w-full aspect-[4/3] bg-white/35 overflow-hidden flex items-center justify-center rounded-[2px]">
+    <div className="group relative w-full aspect-[16/10] bg-white/35 overflow-hidden flex items-center justify-center rounded-[2px]">
       <input
         ref={fileRef}
         type="file"
@@ -1185,7 +1185,7 @@ function MonthTimelineLeftPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[737px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[780px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         {/* Subtle decorative background artwork */}
@@ -1259,7 +1259,7 @@ function MonthTimelineLeftPage({
 
   return (
     <div
-      className="relative h-full min-h-[737px] px-5 py-6 sm:px-7 sm:py-7 flex flex-col justify-between overflow-hidden"
+      className="relative h-full min-h-[780px] px-5 py-6 sm:px-7 sm:py-7 flex flex-col justify-between overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div
@@ -1274,13 +1274,13 @@ function MonthTimelineLeftPage({
         <img
           src="/assets/month-by-month/decorations/photo-dump-title.png"
           alt="Photo Dump"
-          className="w-32 sm:w-40 h-auto object-contain"
+          className="w-28 sm:w-36 h-auto object-contain"
         />
       </div>
 
       {/* Two Tilted Filmstrips (4 + 4 slots) */}
-      <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 items-center my-2 px-1 sm:px-3">
-        <div className="bg-[#0D0B0A] p-2.5 sm:p-3 rounded-[4px] shadow-xl -rotate-2 flex flex-col gap-2.5">
+      <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 items-center my-1 px-2 sm:px-4">
+        <div className="bg-[#0D0B0A] p-2.5 rounded-[4px] shadow-xl -rotate-2 flex flex-col gap-2">
           {[0, 1, 2, 3].map((slotIdx) => (
             <PhotoDumpFilmstripSlot
               key={`film-a-${slotIdx}`}
@@ -1294,7 +1294,7 @@ function MonthTimelineLeftPage({
           ))}
         </div>
 
-        <div className="bg-[#0D0B0A] p-2.5 sm:p-3 rounded-[4px] shadow-xl rotate-1 translate-y-3 flex flex-col gap-2.5">
+        <div className="bg-[#0D0B0A] p-2.5 rounded-[4px] shadow-xl rotate-1 translate-y-2 flex flex-col gap-2">
           {[4, 5, 6, 7].map((slotIdx) => (
             <PhotoDumpFilmstripSlot
               key={`film-b-${slotIdx}`}
@@ -1341,7 +1341,7 @@ function MonthTimelineRightPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[737px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[780px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         <div
@@ -1399,7 +1399,7 @@ function MonthTimelineRightPage({
   // Page 2 Right: Monthly MIND - கதை
   return (
     <div
-      className="relative h-full min-h-[737px] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-hidden"
+      className="relative h-full min-h-[780px] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div

@@ -81,7 +81,7 @@ export function SpreadSpiralNotebook({
   if (variant === "edge-to-edge") {
     return (
       <div
-        className={`relative w-full max-w-[1166px] mx-auto lg:h-[737px] lg:aspect-[1166/737] rounded-[10px] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden ${className}`}
+        className={`relative w-full max-w-[1166px] mx-auto lg:h-[780px] lg:aspect-[1166/780] rounded-[10px] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden ${className}`}
       >
         {/* Subtle center spine crease shadow */}
         <div
@@ -118,7 +118,7 @@ export function SpreadSpiralNotebook({
 
   return (
     <div
-      className={`relative w-full max-w-[1166px] mx-auto lg:h-[737px] lg:aspect-[1166/737] rounded-[10px] bg-[#3C462E] p-3 sm:p-5 shadow-[0_26px_64px_rgba(40,46,30,0.38)] overflow-hidden ${className}`}
+      className={`relative w-full max-w-[1166px] mx-auto lg:h-[780px] lg:aspect-[1166/780] rounded-[10px] bg-[#3C462E] p-3 sm:p-5 shadow-[0_26px_64px_rgba(40,46,30,0.38)] overflow-hidden ${className}`}
     >
       {/* Supplied decorative arch stripes along outer & center edges */}
       <Image
