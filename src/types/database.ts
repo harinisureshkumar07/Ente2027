@@ -74,3 +74,25 @@ export interface MediaAssetRow {
   created_at: string;
   updated_at: string;
 }
+
+export interface DiaryMonthEntryRow {
+  id: string;
+  user_id: string;
+  book_id: string;
+  month_index: number;
+  day_notes: Record<string, string>;
+  reflection: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DiaryMonthPhotoRow {
+  id: string;
+  user_id: string;
+  book_id: string;
+  month_index: number;
+  slot_index: number;
+  media_id: string | null;
+  created_at: string;
+  updated_at: string;
+}

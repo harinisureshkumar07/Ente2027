@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   DiaryBookRow,
   DiaryFreeformRow,
+  DiaryMonthEntryRow,
+  DiaryMonthPhotoRow,
   DiarySlotRow,
   FreeformEntryKey,
   MediaAssetRow,
@@ -22,6 +24,8 @@ export interface LoadedUserDiary {
   book: DiaryBookRow;
   freeformEntries: DiaryFreeformRow[];
   slotEntries: DiarySlotRow[];
+  monthEntries: DiaryMonthEntryRow[];
+  monthPhotos: DiaryMonthPhotoRow[];
   mediaById: Record<string, { asset: MediaAssetRow; signedUrl: string | null }>;
 }
 
@@ -62,7 +66,7 @@ export async function loadAuthenticatedDiary(
   }
 
   const book = bookRes.data;
-  const [freeformRes, slotRes] = await Promise.all([
+  const [freeformRes, slotRes, monthEntryRes, monthPhotoRes] = await Promise.all([
     supabase
       .from("diary_freeform_entries")
       .select("*")
@@ -74,6 +78,17 @@ export async function loadAuthenticatedDiary(
       .eq("book_id", book.id)
       .order("slot_index", { ascending: true })
       .returns<DiarySlotRow[]>(),
+    supabase
+      .from("diary_month_entries")
+      .select("*")
+      .eq("book_id", book.id)
+      .returns<DiaryMonthEntryRow[]>(),
+    supabase
+      .from("diary_month_photos")
+      .select("*")
+      .eq("book_id", book.id)
+      .order("slot_index", { ascending: true })
+      .returns<DiaryMonthPhotoRow[]>(),
   ]);
 
   if (freeformRes.error) {
@@ -111,6 +126,8 @@ export async function loadAuthenticatedDiary(
     book,
     freeformEntries: freeformRes.data ?? [],
     slotEntries: slotRes.data ?? [],
+    monthEntries: monthEntryRes.error ? [] : (monthEntryRes.data ?? []),
+    monthPhotos: monthPhotoRes.error ? [] : (monthPhotoRes.data ?? []),
     mediaById,
   };
 }
@@ -337,6 +354,128 @@ export async function clearSlotImage(params: {
 
   if (slotErr) {
     throw new Error(`Failed to clear slot image: ${slotErr.message}`);
+  }
+
+  if (previousMediaId) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    });
+  }
+}
+
+export async function saveMonthEntryText(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  monthIndex: number;
+  dayNotes: Record<number, string>;
+  reflection: string;
+}): Promise<void> {
+  const { supabase, userId, bookId, monthIndex, dayNotes, reflection } = params;
+  const { error } = await supabase.from("diary_month_entries").upsert(
+    {
+      user_id: userId,
+      book_id: bookId,
+      month_index: monthIndex,
+      day_notes: dayNotes,
+      reflection,
+    },
+    { onConflict: "book_id,month_index" }
+  );
+
+  if (error) {
+    throw new Error(`Failed to save month ${monthIndex}: ${error.message}`);
+  }
+}
+
+export async function replaceMonthPhotoSlot(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  monthIndex: number;
+  slotIndex: number;
+  file: File;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
+  const {
+    supabase,
+    userId,
+    bookId,
+    monthIndex,
+    slotIndex,
+    file,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const uploaded = await uploadPrivateDiaryImage({
+    supabase,
+    userId,
+    bookId,
+    category: "moodboard",
+    file,
+  });
+
+  const { error: photoErr } = await supabase.from("diary_month_photos").upsert(
+    {
+      user_id: userId,
+      book_id: bookId,
+      month_index: monthIndex,
+      slot_index: slotIndex,
+      media_id: uploaded.asset.id,
+    },
+    { onConflict: "book_id,month_index,slot_index" }
+  );
+
+  if (photoErr) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: uploaded.asset.id,
+      storagePath: uploaded.asset.storage_path,
+    }).catch(() => {});
+    throw new Error(`Failed to link month photo: ${photoErr.message}`);
+  }
+
+  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    }).catch(() => {});
+  }
+
+  return uploaded;
+}
+
+export async function clearMonthPhotoSlot(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  monthIndex: number;
+  slotIndex: number;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<void> {
+  const {
+    supabase,
+    bookId,
+    monthIndex,
+    slotIndex,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const { error } = await supabase
+    .from("diary_month_photos")
+    .update({ media_id: null })
+    .eq("book_id", bookId)
+    .eq("month_index", monthIndex)
+    .eq("slot_index", slotIndex);
+
+  if (error) {
+    throw new Error(`Failed to clear month photo: ${error.message}`);
   }
 
   if (previousMediaId) {

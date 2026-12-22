@@ -11,16 +11,21 @@ import React, {
 } from "react";
 import { createClient } from "@/src/lib/supabase/client";
 import {
+  clearMonthPhotoSlot,
   clearProfileAvatar,
   clearSlotImage,
   loadAuthenticatedDiary,
+  replaceMonthPhotoSlot,
   replaceProfileAvatar,
   replaceSlotImage,
   saveFreeformEntryText,
+  saveMonthEntryText,
   saveSlotText,
   updateProfileText,
 } from "@/src/lib/supabase/diary-api";
 import type {
+  DiaryMonthEntryRow,
+  DiaryMonthPhotoRow,
   DiarySlotRow,
   FreeformEntryKey,
   SlotSectionKey,
@@ -49,6 +54,7 @@ export interface MonthMemory {
   selectedDay: number;
   dayNotes: Record<number, string>;
   photoDump: Array<string | null>;
+  photoDumpMeta?: Array<{ mediaId: string | null; storagePath: string | null }>;
   mood: string;
   highlightCaption: string;
   highlightImage: string | null;
@@ -131,6 +137,10 @@ function createDefaultMonths(): Record<number, MonthMemory> {
           ? { 1: "Chapter 2027 begins ✨", 27: "Ente '27 special day" }
           : {},
       photoDump: Array(8).fill(null),
+      photoDumpMeta: Array.from({ length: 8 }, () => ({
+        mediaId: null,
+        storagePath: null,
+      })),
       mood: "Hopeful",
       highlightCaption: "A moment worth keeping",
       highlightImage: null,
@@ -213,6 +223,12 @@ interface DiaryContextValue {
   setCurrentPage: (page: number) => void;
   updatePages: (updater: (prev: DiaryPagesData) => DiaryPagesData) => void;
   updateMonth: (monthIndex: number, patch: Partial<MonthMemory>) => void;
+  uploadMonthPhoto: (
+    monthIndex: number,
+    slotIndex: number,
+    file: File
+  ) => Promise<AuthResult>;
+  clearMonthPhoto: (monthIndex: number, slotIndex: number) => Promise<AuthResult>;
   updateUserProfile: (patch: { fullName?: string; bio?: string }) => Promise<AuthResult>;
   uploadAvatar: (file: File) => Promise<AuthResult>;
   clearAvatar: () => Promise<AuthResult>;
@@ -258,7 +274,9 @@ function detectAuthProvider(supabaseUser: {
 function mapSlotsToPages(
   slotEntries: DiarySlotRow[],
   freeformEntries: Array<{ entry_key: FreeformEntryKey; content: string }>,
-  mediaById: Record<string, { asset: { storage_path: string }; signedUrl: string | null }>
+  mediaById: Record<string, { asset: { storage_path: string }; signedUrl: string | null }>,
+  monthEntries: DiaryMonthEntryRow[] = [],
+  monthPhotos: DiaryMonthPhotoRow[] = []
 ): DiaryPagesData {
   const next = createDefaultPages();
 
@@ -293,6 +311,40 @@ function mapSlotsToPages(
       };
     } else if (row.section_key === "travel" && row.slot_index >= 0 && row.slot_index < 5) {
       next.payanamBubbles[row.slot_index] = row.text_value ?? "";
+    }
+  }
+
+  for (const mEntry of monthEntries) {
+    const idx = mEntry.month_index;
+    if (idx < 0 || idx > 11) continue;
+    const current = next.months[idx];
+    const parsedNotes: Record<number, string> = {};
+    if (mEntry.day_notes && typeof mEntry.day_notes === "object") {
+      for (const [k, v] of Object.entries(mEntry.day_notes)) {
+        const dayNum = Number(k);
+        if (!Number.isNaN(dayNum) && typeof v === "string") {
+          parsedNotes[dayNum] = v;
+        }
+      }
+    }
+    next.months[idx] = {
+      ...current,
+      dayNotes: parsedNotes,
+      reflection: mEntry.reflection ?? "",
+    };
+  }
+
+  for (const mPhoto of monthPhotos) {
+    const idx = mPhoto.month_index;
+    const slot = mPhoto.slot_index;
+    if (idx < 0 || idx > 11 || slot < 0 || slot > 7) continue;
+    const media = mPhoto.media_id ? mediaById[mPhoto.media_id] : undefined;
+    next.months[idx].photoDump[slot] = media?.signedUrl ?? null;
+    if (next.months[idx].photoDumpMeta) {
+      next.months[idx].photoDumpMeta![slot] = {
+        mediaId: mPhoto.media_id,
+        storagePath: media?.asset.storage_path ?? null,
+      };
     }
   }
 
@@ -356,7 +408,9 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         mapSlotsToPages(
           loaded.slotEntries,
           loaded.freeformEntries,
-          loaded.mediaById
+          loaded.mediaById,
+          loaded.monthEntries,
+          loaded.monthPhotos
         )
       );
       setSaveError(null);
@@ -860,25 +914,181 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     [authStatus, currentPage, requestGuestAuth]
   );
 
+  const scheduleMonthSave = useCallback(
+    (monthIndex: number, dayNotes: Record<number, string>, reflection: string) => {
+      if (authStatus !== "authenticated" || !bookId || !user.id) return;
+      const key = `month:${monthIndex}`;
+      const seq = (saveSeqRef.current[key] ?? 0) + 1;
+      saveSeqRef.current[key] = seq;
+
+      const userId = user.id;
+      const task = () =>
+        saveMonthEntryText({
+          supabase,
+          userId,
+          bookId,
+          monthIndex,
+          dayNotes,
+          reflection,
+        });
+
+      pendingTasksRef.current[key] = task;
+      delete failedTasksRef.current[key];
+      setSaveStatus("saving");
+
+      if (debounceTimersRef.current[key]) {
+        window.clearTimeout(debounceTimersRef.current[key]);
+      }
+
+      debounceTimersRef.current[key] = window.setTimeout(() => {
+        delete debounceTimersRef.current[key];
+        void executeSaveTask(key, seq, task);
+      }, 450);
+    },
+    [authStatus, bookId, user.id, supabase, executeSaveTask]
+  );
+
   const updateMonth = useCallback(
     (monthIndex: number, patch: Partial<MonthMemory>) => {
       if (authStatus !== "authenticated") {
         requestGuestAuth(currentPage);
         return;
       }
-      setPages((prev) => {
-        const current =
-          prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
-        return {
-          ...prev,
-          months: {
-            ...prev.months,
-            [monthIndex]: { ...current, ...patch },
-          },
-        };
-      });
+      const current =
+        pagesRef.current.months[monthIndex] ??
+        createDefaultMonths()[monthIndex];
+      const merged = { ...current, ...patch };
+      setPages((prev) => ({
+        ...prev,
+        months: {
+          ...prev.months,
+          [monthIndex]: merged,
+        },
+      }));
+      if ("dayNotes" in patch || "reflection" in patch) {
+        scheduleMonthSave(monthIndex, merged.dayNotes, merged.reflection);
+      }
     },
-    [authStatus, currentPage, requestGuestAuth]
+    [authStatus, currentPage, requestGuestAuth, scheduleMonthSave]
+  );
+
+  const uploadMonthPhoto = useCallback(
+    async (
+      monthIndex: number,
+      slotIndex: number,
+      file: File
+    ): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !user.id || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to upload photos." };
+      }
+      const current =
+        pagesRef.current.months[monthIndex] ??
+        createDefaultMonths()[monthIndex];
+      const prevMeta = current.photoDumpMeta?.[slotIndex];
+      try {
+        const uploaded = await replaceMonthPhotoSlot({
+          supabase,
+          userId: user.id,
+          bookId,
+          monthIndex,
+          slotIndex,
+          file,
+          previousMediaId: prevMeta?.mediaId ?? null,
+          previousStoragePath: prevMeta?.storagePath ?? null,
+        });
+        setPages((prev) => {
+          const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
+          const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
+          nextDump[slotIndex] = uploaded.signedUrl;
+          const nextMeta = [
+            ...(m.photoDumpMeta ??
+              Array.from({ length: 8 }, () => ({
+                mediaId: null,
+                storagePath: null,
+              }))),
+          ];
+          nextMeta[slotIndex] = {
+            mediaId: uploaded.asset.id,
+            storagePath: uploaded.asset.storage_path,
+          };
+          return {
+            ...prev,
+            months: {
+              ...prev.months,
+              [monthIndex]: {
+                ...m,
+                photoDump: nextDump,
+                photoDumpMeta: nextMeta,
+              },
+            },
+          };
+        });
+        setSaveError(null);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to upload photo.";
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth]
+  );
+
+  const clearMonthPhoto = useCallback(
+    async (monthIndex: number, slotIndex: number): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to edit photos." };
+      }
+      const current =
+        pagesRef.current.months[monthIndex] ??
+        createDefaultMonths()[monthIndex];
+      const prevMeta = current.photoDumpMeta?.[slotIndex];
+      try {
+        await clearMonthPhotoSlot({
+          supabase,
+          bookId,
+          monthIndex,
+          slotIndex,
+          previousMediaId: prevMeta?.mediaId ?? null,
+          previousStoragePath: prevMeta?.storagePath ?? null,
+        });
+        setPages((prev) => {
+          const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
+          const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
+          nextDump[slotIndex] = null;
+          const nextMeta = [
+            ...(m.photoDumpMeta ??
+              Array.from({ length: 8 }, () => ({
+                mediaId: null,
+                storagePath: null,
+              }))),
+          ];
+          nextMeta[slotIndex] = { mediaId: null, storagePath: null };
+          return {
+            ...prev,
+            months: {
+              ...prev.months,
+              [monthIndex]: {
+                ...m,
+                photoDump: nextDump,
+                photoDumpMeta: nextMeta,
+              },
+            },
+          };
+        });
+        setSaveError(null);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to remove photo.";
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [authStatus, bookId, currentPage, supabase, requestGuestAuth]
   );
 
   const updateUserProfile = useCallback(
@@ -1212,6 +1422,8 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         setCurrentPage,
         updatePages,
         updateMonth,
+        uploadMonthPhoto,
+        clearMonthPhoto,
         updateUserProfile,
         uploadAvatar,
         clearAvatar,

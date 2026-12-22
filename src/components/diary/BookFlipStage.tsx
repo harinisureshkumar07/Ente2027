@@ -5,6 +5,10 @@ import Image from "next/image";
 import { ChillDuckCoverArtwork } from "@/src/components/ui/Artwork";
 import { SpreadSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
 import {
+  MONTH_BY_MONTH_THEMES,
+  getPageMeta,
+} from "@/src/lib/diary-modules";
+import {
   PageOneCover,
   PageTwoLeft,
   PageTwoRight,
@@ -117,7 +121,11 @@ export function BookFlipStage({
       >
         <SpreadSpiralNotebook
           variant={
-            currentPage === 3 || currentPage === 4 ? "edge-to-edge" : "olive-frame"
+            currentPage === 3 ||
+            currentPage === 4 ||
+            (currentPage >= 7 && currentPage <= 30)
+              ? "edge-to-edge"
+              : "olive-frame"
           }
           leftPage={<SpreadLeftPage page={currentPage} />}
           rightPage={<SpreadRightPage page={currentPage} />}
@@ -241,23 +249,27 @@ export function BookFlipStage({
   const baseLeftPage = isNext ? transition.fromPage : transition.toPage;
   const baseRightPage = isNext ? transition.toPage : transition.fromPage;
 
-  const isEdgeToEdge = (p: number) => p === 3 || p === 4;
+  const isEdgeToEdge = (p: number) =>
+    p === 3 || p === 4 || (p >= 7 && p <= 30);
   const getLeafSurface = (p: number, side: "left" | "right") => {
     if (p === 3) return "bg-[#B84F24]";
     if (p === 4) return side === "left" ? "bg-[#FFF5E3]" : "bg-[#123F70]";
+    if (p >= 7 && p <= 30) {
+      const meta = getPageMeta(p);
+      const theme =
+        MONTH_BY_MONTH_THEMES[meta.monthIndex ?? 0] ??
+        MONTH_BY_MONTH_THEMES[0];
+      return `bg-[${theme.bgHex}]`;
+    }
     return "bg-[#3C462E] p-5";
   };
 
   return (
     <div className="book-stage w-full">
       {/* Desktop 2-page spread with live turning leaf */}
-      <div className="hidden lg:block relative w-full max-w-[1060px] mx-auto preserve-3d">
+      <div className="hidden lg:block relative w-full max-w-[1180px] mx-auto preserve-3d">
         <SpreadSpiralNotebook
-          variant={
-            isEdgeToEdge(baseLeftPage) || isEdgeToEdge(baseRightPage)
-              ? "edge-to-edge"
-              : "olive-frame"
-          }
+          variant={isEdgeToEdge(transition.toPage) ? "edge-to-edge" : "olive-frame"}
           leftSurfaceClassName={
             isEdgeToEdge(baseLeftPage) || isEdgeToEdge(baseRightPage)
               ? getLeafSurface(baseLeftPage, "left")

@@ -1083,18 +1083,20 @@ function CalendarDayCard({
   onRequireAuth: () => void;
   isAuthenticated: boolean;
 }) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
   if (day === null) {
     return (
-      <div className="relative h-[68px] sm:h-[76px] rounded-[12px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.18)] flex items-center justify-center select-none">
+      <div className="relative h-full min-h-[78px] sm:min-h-[88px] rounded-[14px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.18)] flex items-center justify-center select-none">
         <span
           aria-hidden="true"
-          className="absolute -top-1 left-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+          className="absolute -top-1 left-3 w-1 h-2.5 rounded-full bg-[#7A6B62]"
         />
         <span
           aria-hidden="true"
-          className="absolute -top-1 right-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+          className="absolute -top-1 right-3 w-1 h-2.5 rounded-full bg-[#7A6B62]"
         />
-        <span className="font-belanosima text-[20px] sm:text-[22px] text-[#DED4C8]">
+        <span className="font-belanosima text-[22px] sm:text-[26px] text-[#DED4C8]">
           --
         </span>
       </div>
@@ -1105,32 +1107,40 @@ function CalendarDayCard({
 
   return (
     <div
-      onClick={onSelect}
-      className={`group relative h-[68px] sm:h-[76px] rounded-[12px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.2)] p-1.5 transition-all flex flex-col justify-center ${
+      onClick={() => {
+        onSelect();
+        if (!isAuthenticated) {
+          onRequireAuth();
+          return;
+        }
+        textareaRef.current?.focus();
+      }}
+      className={`group relative h-full min-h-[78px] sm:min-h-[88px] rounded-[14px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.2)] p-2 transition-all flex flex-col justify-center cursor-text ${
         isSelected ? "ring-2 ring-[#E1A336]" : "hover:ring-1 hover:ring-[#E1A336]/70"
       }`}
     >
       <span
         aria-hidden="true"
-        className="absolute -top-1 left-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+        className="absolute -top-1 left-3 w-1 h-2.5 rounded-full bg-[#7A6B62]"
       />
       <span
         aria-hidden="true"
-        className="absolute -top-1 right-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+        className="absolute -top-1 right-3 w-1 h-2.5 rounded-full bg-[#7A6B62]"
       />
 
       {/* Date watermark when empty, small corner badge when caption exists */}
       <span
         className={`pointer-events-none select-none transition-all ${
           hasText
-            ? "absolute top-1 right-1.5 text-[9px] font-bold text-[#682412]/50"
-            : "font-belanosima text-[22px] sm:text-[25px] text-[#DED4C8] text-center leading-none group-focus-within:opacity-20"
+            ? "absolute top-1 right-1.5 text-[9.5px] font-bold text-[#682412]/55"
+            : "font-belanosima text-[24px] sm:text-[28px] text-[#DED4C8] text-center leading-none group-focus-within:opacity-15"
         }`}
       >
         {String(day).padStart(2, "0")}
       </span>
 
       <textarea
+        ref={textareaRef}
         rows={3}
         maxLength={90}
         value={note}
@@ -1148,8 +1158,8 @@ function CalendarDayCard({
           }
           onChangeNote(e.target.value);
         }}
-        placeholder=""
-        className={`relative z-10 w-full h-full bg-transparent text-[9.5px] sm:text-[10px] leading-[1.2] font-semibold text-[#1E1A17] resize-none focus:outline-none overflow-hidden ${
+        placeholder="Type..."
+        className={`relative z-10 w-full h-full bg-transparent text-[10.5px] sm:text-[11px] leading-[1.25] font-semibold text-[#1E1A17] placeholder:text-[#9A8F84] resize-none focus:outline-none overflow-hidden ${
           hasText ? "opacity-100" : "opacity-0 focus:opacity-100"
         }`}
       />
@@ -1276,7 +1286,14 @@ function MonthTimelineLeftPage({
   half: "calendar" | "reflection";
   pageNumber: number;
 }) {
-  const { authStatus, pages, updateMonth, requestGuestAuth } = useDiary();
+  const {
+    authStatus,
+    pages,
+    updateMonth,
+    uploadMonthPhoto,
+    clearMonthPhoto,
+    requestGuestAuth,
+  } = useDiary();
   const monthMeta = MONTHS_2027[monthIndex] ?? MONTHS_2027[0];
   const theme = MONTH_BY_MONTH_THEMES[monthIndex] ?? MONTH_BY_MONTH_THEMES[0];
   const monthData = pages.months[monthIndex];
@@ -1285,17 +1302,22 @@ function MonthTimelineLeftPage({
   const isAuthenticated = authStatus === "authenticated";
 
   const handlePhotoDumpUpload = async (slotIdx: number, file: File) => {
-    try {
-      const dataUrl = await resizeImageFileToDataUrl(file);
-      const next = [...(monthData?.photoDump ?? Array(8).fill(null))];
-      next[slotIdx] = dataUrl;
-      updateMonth(monthIndex, { photoDump: next });
-    } catch {
-      // ignore
+    const res = await uploadMonthPhoto(monthIndex, slotIdx, file);
+    if (!res.ok) {
+      // Fallback to local resized data URL if backend table isn't migrated yet
+      try {
+        const dataUrl = await resizeImageFileToDataUrl(file);
+        const next = [...(monthData?.photoDump ?? Array(8).fill(null))];
+        next[slotIdx] = dataUrl;
+        updateMonth(monthIndex, { photoDump: next });
+      } catch {
+        // ignore
+      }
     }
   };
 
   const handlePhotoDumpRemove = (slotIdx: number) => {
+    void clearMonthPhoto(monthIndex, slotIdx);
     const next = [...(monthData?.photoDump ?? Array(8).fill(null))];
     next[slotIdx] = null;
     updateMonth(monthIndex, { photoDump: next });
@@ -1304,43 +1326,43 @@ function MonthTimelineLeftPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[460px] px-4 py-5 sm:px-6 sm:py-6 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[719px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         {/* Subtle decorative background artwork */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-left"
+          className="pointer-events-none absolute inset-0 opacity-35 mix-blend-soft-light bg-cover bg-left"
           style={{ backgroundImage: `url("${theme.calendarBg}")` }}
         />
 
-        <div className="relative z-10 flex items-stretch gap-3 sm:gap-4 h-full">
+        <div className="relative z-10 flex items-stretch gap-3 sm:gap-4 flex-1">
           {/* Vertical Month Label */}
-          <div className="flex items-center justify-center w-9 sm:w-12 shrink-0 py-2">
+          <div className="flex items-center justify-center w-10 sm:w-14 shrink-0 py-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={theme.labelImage}
               alt={monthMeta.name}
-              className="max-h-[340px] w-auto object-contain drop-shadow"
+              className="max-h-[420px] w-auto object-contain drop-shadow"
             />
           </div>
 
           {/* SUN MON TUE columns */}
           <div className="flex-1 flex flex-col">
-            <div className="grid grid-cols-3 gap-2.5 text-center mb-2.5">
+            <div className="grid grid-cols-3 gap-3 text-center mb-3">
               {["SUN", "MON", "TUE"].map((dayLabel) => (
                 <span
                   key={dayLabel}
-                  className="font-amatic text-[22px] sm:text-[24px] font-bold tracking-wider text-[#FAF3E6]"
+                  className="font-amatic text-[24px] sm:text-[26px] font-bold tracking-wider text-[#FAF3E6]"
                 >
                   {dayLabel}
                 </span>
               ))}
             </div>
 
-            <div className="flex flex-col gap-2.5 flex-1 justify-between">
+            <div className="flex flex-col gap-3 flex-1 justify-between">
               {rows.map((row, rIdx) => (
-                <div key={`left-row-${rIdx}`} className="grid grid-cols-3 gap-2.5">
+                <div key={`left-row-${rIdx}`} className="grid grid-cols-3 gap-3 flex-1">
                   {row.left.map((day, cIdx) => (
                     <CalendarDayCard
                       key={`l-${rIdx}-${cIdx}`}
@@ -1378,12 +1400,12 @@ function MonthTimelineLeftPage({
 
   return (
     <div
-      className="relative h-full min-h-[460px] px-5 py-5 sm:px-7 sm:py-6 flex flex-col justify-between overflow-hidden"
+      className="relative h-full min-h-[719px] px-5 py-6 sm:px-7 sm:py-7 flex flex-col justify-between overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-left"
+        className="pointer-events-none absolute inset-0 opacity-35 mix-blend-soft-light bg-cover bg-left"
         style={{ backgroundImage: `url("${theme.spreadBg}")` }}
       />
 
@@ -1460,30 +1482,30 @@ function MonthTimelineRightPage({
   if (half === "calendar") {
     return (
       <div
-        className="relative h-full min-h-[460px] px-4 py-5 sm:px-6 sm:py-6 flex flex-col justify-between overflow-hidden"
+        className="relative h-full min-h-[719px] px-4 py-6 sm:px-6 sm:py-7 flex flex-col justify-between overflow-hidden"
         style={{ backgroundColor: theme.bgHex }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-right"
+          className="pointer-events-none absolute inset-0 opacity-35 mix-blend-soft-light bg-cover bg-right"
           style={{ backgroundImage: `url("${theme.calendarBg}")` }}
         />
 
         <div className="relative z-10 flex-1 flex flex-col pl-1 sm:pl-2">
-          <div className="grid grid-cols-4 gap-2.5 text-center mb-2.5">
+          <div className="grid grid-cols-4 gap-3 text-center mb-3">
             {["WED", "THU", "FRI", "SAT"].map((dayLabel) => (
               <span
                 key={dayLabel}
-                className="font-amatic text-[22px] sm:text-[24px] font-bold tracking-wider text-[#FAF3E6]"
+                className="font-amatic text-[24px] sm:text-[26px] font-bold tracking-wider text-[#FAF3E6]"
               >
                 {dayLabel}
               </span>
             ))}
           </div>
 
-          <div className="flex flex-col gap-2.5 flex-1 justify-between">
+          <div className="flex flex-col gap-3 flex-1 justify-between">
             {rows.map((row, rIdx) => (
-              <div key={`right-row-${rIdx}`} className="grid grid-cols-4 gap-2.5">
+              <div key={`right-row-${rIdx}`} className="grid grid-cols-4 gap-3 flex-1">
                 {row.right.map((day, cIdx) => (
                   <CalendarDayCard
                     key={`r-${rIdx}-${cIdx}`}
@@ -1518,12 +1540,12 @@ function MonthTimelineRightPage({
   // Page 2 Right: Monthly MIND - கதை
   return (
     <div
-      className="relative h-full min-h-[460px] px-5 py-5 sm:px-8 sm:py-6 flex flex-col overflow-hidden"
+      className="relative h-full min-h-[719px] px-5 py-6 sm:px-8 sm:py-7 flex flex-col overflow-hidden"
       style={{ backgroundColor: theme.bgHex }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-right"
+        className="pointer-events-none absolute inset-0 opacity-35 mix-blend-soft-light bg-cover bg-right"
         style={{ backgroundImage: `url("${theme.spreadBg}")` }}
       />
 
