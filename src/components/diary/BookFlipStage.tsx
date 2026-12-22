@@ -100,6 +100,53 @@ export function BookFlipStage({
     );
   };
 
+  const cornerHotspots = [
+    {
+      key: "top-left",
+      show: currentPage > 1,
+      label: "Flip to previous page",
+      onClick: () => onFlipTo(currentPage - 1),
+      posClass: "top-0 left-0",
+      curlStyle: {
+        background:
+          "linear-gradient(135deg, rgba(253,245,226,0.92) 48%, rgba(104,36,18,0.22) 50%, transparent 54%)",
+      },
+    },
+    {
+      key: "bottom-left",
+      show: currentPage > 1,
+      label: "Flip to previous page",
+      onClick: () => onFlipTo(currentPage - 1),
+      posClass: "bottom-0 left-0",
+      curlStyle: {
+        background:
+          "linear-gradient(45deg, rgba(253,245,226,0.92) 48%, rgba(104,36,18,0.22) 50%, transparent 54%)",
+      },
+    },
+    {
+      key: "top-right",
+      show: currentPage < TOTAL_ACTIVE_PAGES,
+      label: "Flip to next page",
+      onClick: () => onFlipTo(currentPage + 1),
+      posClass: "top-0 right-0",
+      curlStyle: {
+        background:
+          "linear-gradient(225deg, rgba(253,245,226,0.92) 48%, rgba(104,36,18,0.22) 50%, transparent 54%)",
+      },
+    },
+    {
+      key: "bottom-right",
+      show: currentPage < TOTAL_ACTIVE_PAGES,
+      label: "Flip to next page",
+      onClick: () => onFlipTo(currentPage + 1),
+      posClass: "bottom-0 right-0",
+      curlStyle: {
+        background:
+          "linear-gradient(315deg, rgba(253,245,226,0.92) 48%, rgba(104,36,18,0.22) 50%, transparent 54%)",
+      },
+    },
+  ] as const;
+
   // 1. IDLE STATE (no active flip)
   if (!transition) {
     if (currentPage === 1) {
@@ -109,7 +156,22 @@ export function BookFlipStage({
           onPointerDown={handlePointerDown}
           onPointerUp={handlePointerUp}
         >
-          <PageOneCover onOpenBook={() => onFlipTo(2)} />
+          <div className="relative w-full max-w-[590px] mx-auto">
+            <PageOneCover onOpenBook={() => onFlipTo(2)} />
+            {cornerHotspots
+              .filter((c) => c.show && c.key.endsWith("right"))
+              .map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-label={c.label}
+                  title={c.label}
+                  onClick={c.onClick}
+                  style={c.curlStyle}
+                  className={`hidden lg:block absolute ${c.posClass} z-30 w-14 h-14 opacity-0 hover:opacity-90 transition-opacity duration-200 cursor-pointer focus-visible:opacity-90 focus-visible:outline-none`}
+                />
+              ))}
+          </div>
         </div>
       );
     }
@@ -120,17 +182,32 @@ export function BookFlipStage({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
       >
-        <SpreadSpiralNotebook
-          variant={
-            currentPage === 3 ||
-            currentPage === 4 ||
-            (currentPage >= 5 && currentPage <= TOTAL_ACTIVE_PAGES)
-              ? "edge-to-edge"
-              : "olive-frame"
-          }
-          leftPage={<SpreadLeftPage page={currentPage} />}
-          rightPage={<SpreadRightPage page={currentPage} />}
-        />
+        <div className="relative w-full max-w-[1166px] mx-auto">
+          <SpreadSpiralNotebook
+            variant={
+              currentPage === 3 ||
+              currentPage === 4 ||
+              (currentPage >= 5 && currentPage <= TOTAL_ACTIVE_PAGES)
+                ? "edge-to-edge"
+                : "olive-frame"
+            }
+            leftPage={<SpreadLeftPage page={currentPage} />}
+            rightPage={<SpreadRightPage page={currentPage} />}
+          />
+          {cornerHotspots
+            .filter((c) => c.show)
+            .map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                aria-label={c.label}
+                title={c.label}
+                onClick={c.onClick}
+                style={c.curlStyle}
+                className={`hidden lg:block absolute ${c.posClass} z-30 w-14 h-14 opacity-25 hover:opacity-100 transition-all duration-200 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none`}
+              />
+            ))}
+        </div>
       </div>
     );
   }
