@@ -48,6 +48,7 @@ export interface PolaroidSlot {
 export interface MonthMemory {
   selectedDay: number;
   dayNotes: Record<number, string>;
+  photoDump: Array<string | null>;
   mood: string;
   highlightCaption: string;
   highlightImage: string | null;
@@ -129,6 +130,7 @@ function createDefaultMonths(): Record<number, MonthMemory> {
         i === 0
           ? { 1: "Chapter 2027 begins ✨", 27: "Ente '27 special day" }
           : {},
+      photoDump: Array(8).fill(null),
       mood: "Hopeful",
       highlightCaption: "A moment worth keeping",
       highlightImage: null,

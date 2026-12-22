@@ -110,6 +110,88 @@ export const MONTHS_2027 = [
   { short: "DEC", name: "December", days: 31, themeQuote: "Looking back with a soft smile." },
 ] as const;
 
+export interface MonthThemeAssets {
+  bgHex: string;
+  labelImage: string;
+  calendarBg: string;
+  spreadBg: string;
+}
+
+export const MONTH_BY_MONTH_THEMES: MonthThemeAssets[] = [
+  {
+    bgHex: "#4E1B25",
+    labelImage: "/assets/month-by-month/labels/january-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-deep-burgundy.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-deep-burgundy-photo-dump.png",
+  },
+  {
+    bgHex: "#2B3B63",
+    labelImage: "/assets/month-by-month/labels/february-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-blue.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-blue-photo-dump.png",
+  },
+  {
+    bgHex: "#3E5649",
+    labelImage: "/assets/month-by-month/labels/march-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-sage.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-sage-photo-dump.png",
+  },
+  {
+    bgHex: "#7A5908",
+    labelImage: "/assets/month-by-month/labels/april-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-featured-wide.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-moss-photo-dump.png",
+  },
+  {
+    bgHex: "#442A69",
+    labelImage: "/assets/month-by-month/labels/may-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-purple.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-purple-photo-dump.png",
+  },
+  {
+    bgHex: "#662E14",
+    labelImage: "/assets/month-by-month/labels/june-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-brown.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-brown-photo-dump.png",
+  },
+  {
+    bgHex: "#721C4E",
+    labelImage: "/assets/month-by-month/labels/july-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-magenta.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-pink-photo-dump.png",
+  },
+  {
+    bgHex: "#14505E",
+    labelImage: "/assets/month-by-month/labels/august-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-teal.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-teal-photo-dump.png",
+  },
+  {
+    bgHex: "#782414",
+    labelImage: "/assets/month-by-month/labels/september-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-rust.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-rust-photo-dump.png",
+  },
+  {
+    bgHex: "#4D551E",
+    labelImage: "/assets/month-by-month/labels/october-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-olive.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-olive-photo-dump.png",
+  },
+  {
+    bgHex: "#6B1618",
+    labelImage: "/assets/month-by-month/labels/november-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-red.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-wine-photo-dump.png",
+  },
+  {
+    bgHex: "#3B1E66",
+    labelImage: "/assets/month-by-month/labels/december-label.png",
+    calendarBg: "/assets/month-by-month/grids/calendar-grid-violet.png",
+    spreadBg: "/assets/month-by-month/spreads/spread-violet-photo-dump.png",
+  },
+];
+
 export function getModuleForPage(page: number): DiaryModuleMeta {
   const match = DIARY_MODULES.find(
     (m) => page >= m.pageStart && page <= m.pageEnd

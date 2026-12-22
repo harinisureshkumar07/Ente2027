@@ -5,6 +5,7 @@ import Image from "next/image";
 import {
   DiaryModuleMeta,
   MONTHS_2027,
+  MONTH_BY_MONTH_THEMES,
   get2027CalendarCells,
   getPageMeta,
 } from "@/src/lib/diary-modules";
@@ -1063,7 +1064,208 @@ function BeforeYearRightPage({ page }: { page: number }) {
   );
 }
 
-const MOOD_OPTIONS = ["Hopeful", "Grateful", "Cozy", "Energized", "Reflective"];
+function CalendarDayCard({
+  day,
+  note,
+  monthName,
+  isSelected,
+  onSelect,
+  onChangeNote,
+  onRequireAuth,
+  isAuthenticated,
+}: {
+  day: number | null;
+  note: string;
+  monthName: string;
+  isSelected: boolean;
+  onSelect: () => void;
+  onChangeNote: (val: string) => void;
+  onRequireAuth: () => void;
+  isAuthenticated: boolean;
+}) {
+  if (day === null) {
+    return (
+      <div className="relative h-[68px] sm:h-[76px] rounded-[12px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.18)] flex items-center justify-center select-none">
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 left-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 right-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+        />
+        <span className="font-belanosima text-[20px] sm:text-[22px] text-[#DED4C8]">
+          --
+        </span>
+      </div>
+    );
+  }
+
+  const hasText = note.trim().length > 0;
+
+  return (
+    <div
+      onClick={onSelect}
+      className={`group relative h-[68px] sm:h-[76px] rounded-[12px] bg-[#FAF3E6] shadow-[0_2px_6px_rgba(0,0,0,0.2)] p-1.5 transition-all flex flex-col justify-center ${
+        isSelected ? "ring-2 ring-[#E1A336]" : "hover:ring-1 hover:ring-[#E1A336]/70"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute -top-1 left-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute -top-1 right-2.5 w-1 h-2.5 rounded-full bg-[#7A6B62]"
+      />
+
+      {/* Date watermark when empty, small corner badge when caption exists */}
+      <span
+        className={`pointer-events-none select-none transition-all ${
+          hasText
+            ? "absolute top-1 right-1.5 text-[9px] font-bold text-[#682412]/50"
+            : "font-belanosima text-[22px] sm:text-[25px] text-[#DED4C8] text-center leading-none group-focus-within:opacity-20"
+        }`}
+      >
+        {String(day).padStart(2, "0")}
+      </span>
+
+      <textarea
+        rows={3}
+        maxLength={90}
+        value={note}
+        aria-label={`${monthName} ${day}, 2027 caption`}
+        onFocus={() => {
+          onSelect();
+          if (!isAuthenticated) {
+            onRequireAuth();
+          }
+        }}
+        onChange={(e) => {
+          if (!isAuthenticated) {
+            onRequireAuth();
+            return;
+          }
+          onChangeNote(e.target.value);
+        }}
+        placeholder=""
+        className={`relative z-10 w-full h-full bg-transparent text-[9.5px] sm:text-[10px] leading-[1.2] font-semibold text-[#1E1A17] resize-none focus:outline-none overflow-hidden ${
+          hasText ? "opacity-100" : "opacity-0 focus:opacity-100"
+        }`}
+      />
+    </div>
+  );
+}
+
+function PhotoDumpFilmstripSlot({
+  imageUrl,
+  slotNumber,
+  isAuthenticated,
+  onRequireAuth,
+  onUpload,
+  onRemove,
+}: {
+  imageUrl: string | null;
+  slotNumber: number;
+  isAuthenticated: boolean;
+  onRequireAuth: () => void;
+  onUpload: (file: File) => Promise<void>;
+  onRemove: () => void;
+}) {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    setIsUploading(true);
+    try {
+      await onUpload(file);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <div className="group relative w-full aspect-[4/3] bg-white/35 overflow-hidden flex items-center justify-center rounded-[2px]">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFile}
+      />
+      <button
+        type="button"
+        disabled={isUploading}
+        onClick={() => {
+          if (!isAuthenticated) {
+            onRequireAuth();
+            return;
+          }
+          fileRef.current?.click();
+        }}
+        aria-label={`Upload photo dump ${slotNumber}`}
+        className="w-full h-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E1A336]"
+      >
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageUrl}
+            alt={`Photo dump ${slotNumber}`}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <Image
+            src="/assets/ente/photo_upload_folder_icon.png"
+            alt="Add photo"
+            width={44}
+            height={41}
+            className="w-8 sm:w-9 h-auto transition-transform duration-200 group-hover:scale-110"
+          />
+        )}
+      </button>
+      {imageUrl && !isUploading && (
+        <button
+          type="button"
+          aria-label={`Remove photo ${slotNumber}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isAuthenticated) {
+              onRequireAuth();
+              return;
+            }
+            onRemove();
+          }}
+          className="absolute top-1 right-1 z-20 w-5 h-5 rounded-full bg-black/70 text-white text-[12px] leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
+function getSplitWeekRows(monthIndex: number): Array<{
+  left: Array<number | null>;
+  right: Array<number | null>;
+}> {
+  const cells = get2027CalendarCells(monthIndex);
+  const rows: Array<{ left: Array<number | null>; right: Array<number | null> }> = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    const week = cells.slice(i, i + 7);
+    rows.push({
+      left: week.slice(0, 3),
+      right: week.slice(3, 7),
+    });
+  }
+  return rows;
+}
 
 function MonthTimelineLeftPage({
   monthIndex,
@@ -1076,181 +1278,164 @@ function MonthTimelineLeftPage({
 }) {
   const { authStatus, pages, updateMonth, requestGuestAuth } = useDiary();
   const monthMeta = MONTHS_2027[monthIndex] ?? MONTHS_2027[0];
+  const theme = MONTH_BY_MONTH_THEMES[monthIndex] ?? MONTH_BY_MONTH_THEMES[0];
   const monthData = pages.months[monthIndex];
-  const cells = get2027CalendarCells(monthIndex);
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const selectedDay = monthData?.selectedDay ?? 1;
+  const rows = getSplitWeekRows(monthIndex);
+  const isAuthenticated = authStatus === "authenticated";
 
-  const handleHighlightUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (authStatus !== "authenticated") {
-      requestGuestAuth(pageNumber);
-      return;
-    }
+  const handlePhotoDumpUpload = async (slotIdx: number, file: File) => {
     try {
       const dataUrl = await resizeImageFileToDataUrl(file);
-      updateMonth(monthIndex, { highlightImage: dataUrl });
+      const next = [...(monthData?.photoDump ?? Array(8).fill(null))];
+      next[slotIdx] = dataUrl;
+      updateMonth(monthIndex, { photoDump: next });
     } catch {
       // ignore
     }
   };
 
+  const handlePhotoDumpRemove = (slotIdx: number) => {
+    const next = [...(monthData?.photoDump ?? Array(8).fill(null))];
+    next[slotIdx] = null;
+    updateMonth(monthIndex, { photoDump: next });
+  };
+
   if (half === "calendar") {
     return (
-      <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-5 sm:p-7 h-full flex flex-col justify-between">
-        <div>
-          <div className="flex items-end justify-between border-b border-[#682412]/20 pb-3 mb-4">
-            <div>
-              <p className="text-[11px] font-bold tracking-[2px] text-[#B95023] uppercase">
-                PAGE {String(pageNumber).padStart(2, "0")} · 2027 CALENDAR
-              </p>
-              <h3 className="font-belanosima text-[52px] sm:text-[60px] leading-[0.9] text-[#682412] mt-1">
-                {monthMeta.short}
-              </h3>
-            </div>
-            <div className="text-right">
-              <span className="font-amaranth text-[42px] sm:text-[48px] leading-none font-bold text-[#B95023]">
-                {String(selectedDay).padStart(2, "0")}
-              </span>
-              <p className="text-[12px] text-[#3B462E]">2027</p>
-            </div>
+      <div
+        className="relative h-full min-h-[460px] px-4 py-5 sm:px-6 sm:py-6 flex flex-col justify-between overflow-hidden"
+        style={{ backgroundColor: theme.bgHex }}
+      >
+        {/* Subtle decorative background artwork */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-left"
+          style={{ backgroundImage: `url("${theme.calendarBg}")` }}
+        />
+
+        <div className="relative z-10 flex items-stretch gap-3 sm:gap-4 h-full">
+          {/* Vertical Month Label */}
+          <div className="flex items-center justify-center w-9 sm:w-12 shrink-0 py-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={theme.labelImage}
+              alt={monthMeta.name}
+              className="max-h-[340px] w-auto object-contain drop-shadow"
+            />
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center mb-2">
-            {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((day) => (
-              <span
-                key={day}
-                className="font-amatic text-[22px] font-bold leading-6 text-[#682412]"
-              >
-                {day}
-              </span>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5">
-            {cells.map((day, idx) => {
-              if (!day) {
-                return <div key={`empty-${idx}`} className="h-9 sm:h-10" />;
-              }
-              const isSelected = day === selectedDay;
-              const hasNote = Boolean(monthData?.dayNotes?.[day]?.trim());
-              return (
-                <button
-                  key={`day-${day}`}
-                  type="button"
-                  onClick={() => updateMonth(monthIndex, { selectedDay: day })}
-                  className={`relative h-9 sm:h-10 rounded-xl text-[14px] font-semibold transition-all cursor-pointer flex items-center justify-center ${
-                    isSelected
-                      ? "bg-[#682412] text-white shadow-sm"
-                      : hasNote
-                        ? "bg-[#E1A336]/35 text-[#682412] border border-[#E1A336]"
-                        : "bg-white/70 text-[#682412] hover:bg-white border border-transparent hover:border-[#682412]/30"
-                  }`}
+          {/* SUN MON TUE columns */}
+          <div className="flex-1 flex flex-col">
+            <div className="grid grid-cols-3 gap-2.5 text-center mb-2.5">
+              {["SUN", "MON", "TUE"].map((dayLabel) => (
+                <span
+                  key={dayLabel}
+                  className="font-amatic text-[22px] sm:text-[24px] font-bold tracking-wider text-[#FAF3E6]"
                 >
-                  {day}
-                  {hasNote && !isSelected && (
-                    <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#B95023]" />
-                  )}
-                </button>
-              );
-            })}
+                  {dayLabel}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-2.5 flex-1 justify-between">
+              {rows.map((row, rIdx) => (
+                <div key={`left-row-${rIdx}`} className="grid grid-cols-3 gap-2.5">
+                  {row.left.map((day, cIdx) => (
+                    <CalendarDayCard
+                      key={`l-${rIdx}-${cIdx}`}
+                      day={day}
+                      note={day ? monthData?.dayNotes?.[day] ?? "" : ""}
+                      monthName={monthMeta.name}
+                      isSelected={day === selectedDay}
+                      isAuthenticated={isAuthenticated}
+                      onRequireAuth={() => requestGuestAuth(pageNumber)}
+                      onSelect={() => {
+                        if (day) updateMonth(monthIndex, { selectedDay: day });
+                      }}
+                      onChangeNote={(val) => {
+                        if (!day) return;
+                        updateMonth(monthIndex, {
+                          dayNotes: {
+                            ...(monthData?.dayNotes ?? {}),
+                            [day]: val,
+                          },
+                        });
+                      }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-
-        <p className="mt-4 text-[13px] italic text-[#3B462E]">
-          &ldquo;{monthMeta.themeQuote}&rdquo;
-        </p>
       </div>
     );
   }
 
-  return (
-    <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-5 sm:p-7 h-full flex flex-col gap-4">
-      <div>
-        <p className="text-[11px] font-bold tracking-[2px] text-[#B95023] uppercase">
-          PAGE {String(pageNumber).padStart(2, "0")} ·{" "}
-          {monthMeta.name.toUpperCase()} HIGHLIGHTS
-        </p>
-        <h3 className="font-aladin text-[32px] text-[#682412] mt-1">
-          Favorite Snapshot
-        </h3>
-      </div>
+  // Page 2 Left: Photo Dump (8 filmstrip slots)
+  const photoDump = monthData?.photoDump ?? Array(8).fill(null);
 
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleHighlightUpload}
+  return (
+    <div
+      className="relative h-full min-h-[460px] px-5 py-5 sm:px-7 sm:py-6 flex flex-col justify-between overflow-hidden"
+      style={{ backgroundColor: theme.bgHex }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-left"
+        style={{ backgroundImage: `url("${theme.spreadBg}")` }}
       />
 
-      <div className="bg-white p-3 pb-4 rounded-[4px] shadow-md max-w-[270px] mx-auto w-full -rotate-1">
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          className="w-full aspect-[4/3] bg-[#1F1B18] flex items-center justify-center overflow-hidden cursor-pointer"
-        >
-          {monthData?.highlightImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={monthData.highlightImage}
-              alt={`${monthMeta.name} highlight`}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <Image
-              src="/assets/ente/photo_upload_folder_icon.png"
-              alt="Upload highlight"
-              width={52}
-              height={49}
-              className="w-11 h-auto"
-            />
-          )}
-        </button>
-        <input
-          type="text"
-          value={monthData?.highlightCaption ?? ""}
-          onChange={(e) =>
-            updateMonth(monthIndex, { highlightCaption: e.target.value })
-          }
-          className="mt-2 w-full text-center text-[13px] font-medium text-[#682412] focus:outline-none"
+      {/* Top-right Photo Dump Title */}
+      <div className="relative z-10 flex justify-end pr-2 sm:pr-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/month-by-month/decorations/photo-dump-title.png"
+          alt="Photo Dump"
+          className="w-32 sm:w-40 h-auto object-contain"
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 mt-auto">
-        <div>
-          <label className="text-[13px] font-semibold text-[#682412] block mb-1">
-            Biggest Win of {monthMeta.name}
-          </label>
-          <input
-            type="text"
-            value={monthData?.bigWin ?? ""}
-            onChange={(e) =>
-              updateMonth(monthIndex, { bigWin: e.target.value })
-            }
-            placeholder="One milestone I'm proud of..."
-            className="w-full h-10 rounded-[14px] border border-[#682412] bg-white px-3.5 text-[14px] text-[#682412] focus:outline-none focus:border-[#B95023]"
-          />
+      {/* Two Tilted Filmstrips (4 + 4 slots) */}
+      <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 items-center my-2 px-1 sm:px-3">
+        <div className="bg-[#0D0B0A] p-2.5 sm:p-3 rounded-[4px] shadow-xl -rotate-2 flex flex-col gap-2.5">
+          {[0, 1, 2, 3].map((slotIdx) => (
+            <PhotoDumpFilmstripSlot
+              key={`film-a-${slotIdx}`}
+              slotNumber={slotIdx + 1}
+              imageUrl={photoDump[slotIdx] ?? null}
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={() => requestGuestAuth(pageNumber)}
+              onUpload={(file) => handlePhotoDumpUpload(slotIdx, file)}
+              onRemove={() => handlePhotoDumpRemove(slotIdx)}
+            />
+          ))}
         </div>
-        <div>
-          <label className="text-[13px] font-semibold text-[#682412] block mb-1">
-            Little Joy Worth Remembering
-          </label>
-          <input
-            type="text"
-            value={monthData?.littleJoy ?? ""}
-            onChange={(e) =>
-              updateMonth(monthIndex, { littleJoy: e.target.value })
-            }
-            placeholder="A song, snack, conversation, or sunset..."
-            className="w-full h-10 rounded-[14px] border border-[#682412] bg-white px-3.5 text-[14px] text-[#682412] focus:outline-none focus:border-[#B95023]"
-          />
+
+        <div className="bg-[#0D0B0A] p-2.5 sm:p-3 rounded-[4px] shadow-xl rotate-1 translate-y-3 flex flex-col gap-2.5">
+          {[4, 5, 6, 7].map((slotIdx) => (
+            <PhotoDumpFilmstripSlot
+              key={`film-b-${slotIdx}`}
+              slotNumber={slotIdx + 1}
+              imageUrl={photoDump[slotIdx] ?? null}
+              isAuthenticated={isAuthenticated}
+              onRequireAuth={() => requestGuestAuth(pageNumber)}
+              onUpload={(file) => handlePhotoDumpUpload(slotIdx, file)}
+              onRemove={() => handlePhotoDumpRemove(slotIdx)}
+            />
+          ))}
         </div>
       </div>
+
+      {/* Decorative stickers */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/month-by-month/decorations/sunglasses-collage.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none relative z-10 w-16 sm:w-20 h-auto object-contain -mt-4"
+      />
     </div>
   );
 }
@@ -1258,116 +1443,134 @@ function MonthTimelineLeftPage({
 function MonthTimelineRightPage({
   monthIndex,
   half,
+  pageNumber,
 }: {
   monthIndex: number;
   half: "calendar" | "reflection";
+  pageNumber: number;
 }) {
-  const { pages, updateMonth } = useDiary();
+  const { authStatus, pages, updateMonth, requestGuestAuth } = useDiary();
   const monthMeta = MONTHS_2027[monthIndex] ?? MONTHS_2027[0];
+  const theme = MONTH_BY_MONTH_THEMES[monthIndex] ?? MONTH_BY_MONTH_THEMES[0];
   const monthData = pages.months[monthIndex];
   const selectedDay = monthData?.selectedDay ?? 1;
-  const currentDayNote = monthData?.dayNotes?.[selectedDay] ?? "";
+  const rows = getSplitWeekRows(monthIndex);
+  const isAuthenticated = authStatus === "authenticated";
 
   if (half === "calendar") {
     return (
-      <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-5 sm:p-7 h-full flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="font-aladin text-[30px] text-[#682412]">
-              {monthMeta.name} {selectedDay}, 2027
-            </h4>
-            <span className="rounded-full bg-[#E1A336]/30 px-3 py-0.5 text-[12px] font-semibold text-[#682412]">
-              Day Entry
-            </span>
+      <div
+        className="relative h-full min-h-[460px] px-4 py-5 sm:px-6 sm:py-6 flex flex-col justify-between overflow-hidden"
+        style={{ backgroundColor: theme.bgHex }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-right"
+          style={{ backgroundImage: `url("${theme.calendarBg}")` }}
+        />
+
+        <div className="relative z-10 flex-1 flex flex-col pl-1 sm:pl-2">
+          <div className="grid grid-cols-4 gap-2.5 text-center mb-2.5">
+            {["WED", "THU", "FRI", "SAT"].map((dayLabel) => (
+              <span
+                key={dayLabel}
+                className="font-amatic text-[22px] sm:text-[24px] font-bold tracking-wider text-[#FAF3E6]"
+              >
+                {dayLabel}
+              </span>
+            ))}
           </div>
 
-          <div className="flex flex-wrap gap-2 mb-4">
-            {MOOD_OPTIONS.map((mood) => {
-              const active = monthData?.mood === mood;
-              return (
-                <button
-                  key={mood}
-                  type="button"
-                  onClick={() => updateMonth(monthIndex, { mood })}
-                  className={`px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#5C5C2A] text-white border-[#5C5C2A]"
-                      : "bg-white text-[#682412] border-[#682412]/35 hover:border-[#682412]"
-                  }`}
-                >
-                  {mood}
-                </button>
-              );
-            })}
-          </div>
-
-          <textarea
-            rows={6}
-            value={currentDayNote}
-            onChange={(e) =>
-              updateMonth(monthIndex, {
-                dayNotes: {
-                  ...(monthData?.dayNotes ?? {}),
-                  [selectedDay]: e.target.value,
-                },
-              })
-            }
-            placeholder={`What happened on ${monthMeta.name} ${selectedDay}, 2027?`}
-            className="w-full rounded-[16px] border border-[#682412] bg-white p-4 text-[15px] leading-6 text-[#682412] placeholder:text-[#7A7A7A] focus:outline-none focus:border-[#B95023] resize-none"
-          />
-        </div>
-
-        <div className="mt-4">
-          <p className="text-[12px] font-bold uppercase tracking-wider text-[#6B665C] mb-2">
-            Saved {monthMeta.short} Moments
-          </p>
-          <div className="flex flex-col gap-1.5 max-h-[120px] overflow-y-auto pr-1">
-            {Object.entries(monthData?.dayNotes ?? {})
-              .filter(([, text]) => text.trim().length > 0)
-              .sort(([a], [b]) => Number(a) - Number(b))
-              .map(([day, text]) => (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() =>
-                    updateMonth(monthIndex, { selectedDay: Number(day) })
-                  }
-                  className="flex items-center gap-2 text-left rounded-xl bg-white/80 hover:bg-white px-3 py-1.5 border border-[#682412]/15 cursor-pointer"
-                >
-                  <span className="font-amaranth font-bold text-[14px] text-[#B95023] w-6">
-                    {day}
-                  </span>
-                  <span className="text-[13px] text-[#682412] truncate">
-                    {text}
-                  </span>
-                </button>
-              ))}
-            {Object.values(monthData?.dayNotes ?? {}).every(
-              (t) => !t.trim()
-            ) && (
-              <p className="text-[13px] text-[#6B665C] italic">
-                Select any date on the calendar to record a memory.
-              </p>
-            )}
+          <div className="flex flex-col gap-2.5 flex-1 justify-between">
+            {rows.map((row, rIdx) => (
+              <div key={`right-row-${rIdx}`} className="grid grid-cols-4 gap-2.5">
+                {row.right.map((day, cIdx) => (
+                  <CalendarDayCard
+                    key={`r-${rIdx}-${cIdx}`}
+                    day={day}
+                    note={day ? monthData?.dayNotes?.[day] ?? "" : ""}
+                    monthName={monthMeta.name}
+                    isSelected={day === selectedDay}
+                    isAuthenticated={isAuthenticated}
+                    onRequireAuth={() => requestGuestAuth(pageNumber)}
+                    onSelect={() => {
+                      if (day) updateMonth(monthIndex, { selectedDay: day });
+                    }}
+                    onChangeNote={(val) => {
+                      if (!day) return;
+                      updateMonth(monthIndex, {
+                        dayNotes: {
+                          ...(monthData?.dayNotes ?? {}),
+                          [day]: val,
+                        },
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
     );
   }
 
+  // Page 2 Right: Monthly MIND - கதை
   return (
-    <div className="rounded-[20px] bg-[#FDF5E2] paper-grain p-5 sm:p-7 h-full flex flex-col">
-      <h3 className="font-aladin text-[32px] text-[#682412] mb-3">
-        {monthMeta.name} Closing Thoughts
-      </h3>
-      <textarea
-        value={monthData?.reflection ?? ""}
-        onChange={(e) =>
-          updateMonth(monthIndex, { reflection: e.target.value })
-        }
-        placeholder={`Dear ${monthMeta.name}, what did you teach me?`}
-        className="w-full flex-1 min-h-[300px] rounded-[16px] border border-[#682412] bg-white p-4 text-[16px] leading-7 text-[#682412] focus:outline-none focus:border-[#B95023] resize-none"
+    <div
+      className="relative h-full min-h-[460px] px-5 py-5 sm:px-8 sm:py-6 flex flex-col overflow-hidden"
+      style={{ backgroundColor: theme.bgHex }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light bg-cover bg-right"
+        style={{ backgroundImage: `url("${theme.spreadBg}")` }}
       />
+
+      {/* Heading: Monthly MIND – கதை */}
+      <div className="relative z-10 mb-3 pl-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/month-by-month/decorations/monthly-mind-title-tamil.png"
+          alt="Monthly MIND - கதை"
+          className="h-7 sm:h-8 w-auto object-contain"
+        />
+      </div>
+
+      {/* Cream Reflection Paper */}
+      <div className="relative z-10 flex-1 rounded-[26px] bg-[#FAF3E6] p-5 sm:p-6 shadow-md flex flex-col">
+        <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#1E1A17] mb-2">
+          <span aria-hidden="true">✒️</span>
+          <span className="underline underline-offset-2">Type here...</span>
+        </div>
+
+        <textarea
+          value={monthData?.reflection ?? ""}
+          onFocus={() => {
+            if (!isAuthenticated) {
+              requestGuestAuth(pageNumber);
+            }
+          }}
+          onChange={(e) => {
+            if (!isAuthenticated) {
+              requestGuestAuth(pageNumber);
+              return;
+            }
+            updateMonth(monthIndex, { reflection: e.target.value });
+          }}
+          placeholder={`Write your ${monthMeta.name} 2027 story...`}
+          className="w-full flex-1 min-h-[280px] bg-transparent text-[15px] leading-7 text-[#1E1A17] placeholder:text-[#7A7A7A]/70 focus:outline-none resize-none"
+        />
+
+        {/* Bottom-right botanical leaf sticker */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/month-by-month/decorations/botanical-leaves.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-2 -right-2 w-24 sm:w-28 h-auto object-contain"
+        />
+      </div>
     </div>
   );
 }
@@ -1393,14 +1596,16 @@ export function SpreadRightPage({ page }: { page: number }) {
     <MonthTimelineRightPage
       monthIndex={meta.monthIndex ?? 0}
       half={meta.monthHalf ?? "calendar"}
+      pageNumber={page}
     />
   );
 }
 
 export function OpenBookSpreadView({ page }: { page: number }) {
+  const isEdgeToEdge = page === 3 || page === 4 || (page >= 7 && page <= 30);
   return (
     <SpreadSpiralNotebook
-      variant={page === 3 || page === 4 ? "edge-to-edge" : "olive-frame"}
+      variant={isEdgeToEdge ? "edge-to-edge" : "olive-frame"}
       leftPage={<SpreadLeftPage page={page} />}
       rightPage={<SpreadRightPage page={page} />}
     />
