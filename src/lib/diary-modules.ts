@@ -18,8 +18,8 @@ export interface DiaryModuleMeta {
   upcomingFeatures?: string[];
 }
 
-export const TOTAL_ACTIVE_PAGES = 28;
-export const TOTAL_ROADMAP_PAGES = 48;
+export const TOTAL_ACTIVE_PAGES = 42;
+export const TOTAL_ROADMAP_PAGES = 42;
 
 export const DIARY_MODULES: DiaryModuleMeta[] = [
   {
@@ -45,32 +45,32 @@ export const DIARY_MODULES: DiaryModuleMeta[] = [
   {
     id: "my-unfiltered-mind",
     navLabel: "My Unfiltered Mind",
-    chapterCode: "03 · FUTURE CHAPTER",
+    chapterCode: "03 · CHAPTER",
     title: "My Unfiltered Mind",
-    subtitle: "Coming Soon",
+    subtitle: "The things I don't always say out loud.",
     pageStart: 29,
-    pageEnd: 36,
-    status: "upcoming",
+    pageEnd: 32,
+    status: "active",
   },
   {
     id: "my-little-universe",
     navLabel: "My Little Universe",
-    chapterCode: "04 · FUTURE CHAPTER",
+    chapterCode: "04 · CHAPTER",
     title: "My Little Universe",
-    subtitle: "Coming Soon",
-    pageStart: 37,
-    pageEnd: 42,
-    status: "upcoming",
+    subtitle: "Everything I loved, enjoyed, collected and experienced.",
+    pageStart: 33,
+    pageEnd: 37,
+    status: "active",
   },
   {
     id: "the-year-i-lived",
     navLabel: "The Year I Lived",
-    chapterCode: "05 · FUTURE CHAPTER",
+    chapterCode: "05 · CHAPTER",
     title: "The Year I Lived",
-    subtitle: "Coming Soon",
-    pageStart: 43,
-    pageEnd: 48,
-    status: "upcoming",
+    subtitle: "Looking back at the person I became.",
+    pageStart: 38,
+    pageEnd: 42,
+    status: "active",
   },
 ];
 
@@ -199,6 +199,38 @@ export function getPageMeta(page: number): {
   }
   if (clamped === 4) {
     return { page: 4, module: mod, label: "Oru Naal Oru Payanam & 11:11 Manifestation" };
+  }
+
+  if (clamped >= 29 && clamped <= 32) {
+    const labels: Record<number, string> = {
+      29: "My Unfiltered Things & Solla Nenachum",
+      30: "Always on Repeat & Things That Give Me Tension",
+      31: "What If Apdi Aagiduchuna & 2 AM Thoughts",
+      32: "Delulu Is The Solulu · My Delulu Diary",
+    };
+    return { page: clamped, module: mod, label: labels[clamped] ?? mod.title };
+  }
+
+  if (clamped >= 33 && clamped <= 37) {
+    const labels: Record<number, string> = {
+      33: "My Little Universe & My Music World",
+      34: "En Screen Ulagam & En Comfort Zone",
+      35: "If You Know Me, You Know & My Style Diary",
+      36: "Gaming Moments",
+      37: "Fvrt Instagram Stories & Open-air Moments",
+    };
+    return { page: clamped, module: mod, label: labels[clamped] ?? mod.title };
+  }
+
+  if (clamped >= 38 && clamped <= 42) {
+    const labels: Record<number, string> = {
+      38: "The Year I Lived & Little Victories",
+      39: "Idhuvum Kathukiten & Marakka Mudiyatha Experiences",
+      40: "People Who Made My Year & Ennaala Mudinjadhu",
+      41: "Things I Didn't Expect & Letter to Future Self",
+      42: "The Year I Lived · Closing Seal",
+    };
+    return { page: clamped, module: mod, label: labels[clamped] ?? mod.title };
   }
 
   const offset = clamped - 5;

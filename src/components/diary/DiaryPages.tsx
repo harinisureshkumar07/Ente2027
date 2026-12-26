@@ -16,6 +16,10 @@ import {
   SelfCarePresetIllustration,
 } from "@/src/components/ui/Artwork";
 import { SpreadSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
+import {
+  FutureChapterLeftPage,
+  FutureChapterRightPage,
+} from "./FutureChapterPages";
 
 function PolaroidCard({
   slot,
@@ -1459,6 +1463,7 @@ function MonthTimelineRightPage({
 export function SpreadLeftPage({ page }: { page: number }) {
   if (page <= 2) return <PageTwoLeft />;
   if (page <= 4) return <BeforeYearLeftPage page={page} />;
+  if (page >= 29) return <FutureChapterLeftPage page={page} />;
   const meta = getPageMeta(page);
   return (
     <MonthTimelineLeftPage
@@ -1472,6 +1477,7 @@ export function SpreadLeftPage({ page }: { page: number }) {
 export function SpreadRightPage({ page }: { page: number }) {
   if (page <= 2) return <PageTwoRight />;
   if (page <= 4) return <BeforeYearRightPage page={page} />;
+  if (page >= 29) return <FutureChapterRightPage page={page} />;
   const meta = getPageMeta(page);
   return (
     <MonthTimelineRightPage

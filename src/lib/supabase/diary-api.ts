@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  ChapterSectionKey,
   DiaryBookRow,
+  DiaryChapterEntryRow,
+  DiaryChapterPhotoRow,
   DiaryFreeformRow,
   DiaryMonthEntryRow,
   DiaryMonthPhotoRow,
@@ -26,6 +29,8 @@ export interface LoadedUserDiary {
   slotEntries: DiarySlotRow[];
   monthEntries: DiaryMonthEntryRow[];
   monthPhotos: DiaryMonthPhotoRow[];
+  chapterEntries: DiaryChapterEntryRow[];
+  chapterPhotos: DiaryChapterPhotoRow[];
   mediaById: Record<string, { asset: MediaAssetRow; signedUrl: string | null }>;
 }
 
@@ -66,7 +71,14 @@ export async function loadAuthenticatedDiary(
   }
 
   const book = bookRes.data;
-  const [freeformRes, slotRes, monthEntryRes, monthPhotoRes] = await Promise.all([
+  const [
+    freeformRes,
+    slotRes,
+    monthEntryRes,
+    monthPhotoRes,
+    chapterEntryRes,
+    chapterPhotoRes,
+  ] = await Promise.all([
     supabase
       .from("diary_freeform_entries")
       .select("*")
@@ -89,6 +101,16 @@ export async function loadAuthenticatedDiary(
       .eq("book_id", book.id)
       .order("slot_index", { ascending: true })
       .returns<DiaryMonthPhotoRow[]>(),
+    supabase
+      .from("diary_chapter_entries")
+      .select("*")
+      .eq("book_id", book.id)
+      .returns<DiaryChapterEntryRow[]>(),
+    supabase
+      .from("diary_chapter_photos")
+      .select("*")
+      .eq("book_id", book.id)
+      .returns<DiaryChapterPhotoRow[]>(),
   ]);
 
   if (freeformRes.error) {
@@ -128,6 +150,8 @@ export async function loadAuthenticatedDiary(
     slotEntries: slotRes.data ?? [],
     monthEntries: monthEntryRes.error ? [] : (monthEntryRes.data ?? []),
     monthPhotos: monthPhotoRes.error ? [] : (monthPhotoRes.data ?? []),
+    chapterEntries: chapterEntryRes.error ? [] : (chapterEntryRes.data ?? []),
+    chapterPhotos: chapterPhotoRes.error ? [] : (chapterPhotoRes.data ?? []),
     mediaById,
   };
 }
@@ -489,6 +513,132 @@ export async function clearMonthPhotoSlot(params: {
 
   if (error) {
     throw new Error(`Failed to clear month photo: ${error.message}`);
+  }
+
+  if (previousMediaId) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    });
+  }
+}
+
+export async function saveChapterEntryData(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  sectionKey: ChapterSectionKey;
+  data: Record<string, unknown>;
+}): Promise<void> {
+  const { supabase, userId, bookId, sectionKey, data } = params;
+  const { error } = await supabase.from("diary_chapter_entries").upsert(
+    {
+      user_id: userId,
+      book_id: bookId,
+      section_key: sectionKey,
+      data,
+    },
+    { onConflict: "book_id,section_key" }
+  );
+
+  if (error) {
+    if (isMissingMonthTableError(error)) {
+      return;
+    }
+    throw new Error(`Failed to save ${sectionKey}: ${error.message}`);
+  }
+}
+
+export async function replaceChapterPhotoSlot(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  sectionKey: ChapterSectionKey;
+  slotKey: string;
+  file: File;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
+  const {
+    supabase,
+    userId,
+    bookId,
+    sectionKey,
+    slotKey,
+    file,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const uploaded = await uploadPrivateDiaryImage({
+    supabase,
+    userId,
+    bookId,
+    category: "moodboard",
+    file,
+  });
+
+  const { error: photoErr } = await supabase.from("diary_chapter_photos").upsert(
+    {
+      user_id: userId,
+      book_id: bookId,
+      section_key: sectionKey,
+      slot_key: slotKey,
+      media_id: uploaded.asset.id,
+    },
+    { onConflict: "book_id,section_key,slot_key" }
+  );
+
+  if (photoErr) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: uploaded.asset.id,
+      storagePath: uploaded.asset.storage_path,
+    }).catch(() => {});
+    throw new Error(`Failed to link chapter photo: ${photoErr.message}`);
+  }
+
+  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    }).catch(() => {});
+  }
+
+  return uploaded;
+}
+
+export async function clearChapterPhotoSlot(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  sectionKey: ChapterSectionKey;
+  slotKey: string;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<void> {
+  const {
+    supabase,
+    bookId,
+    sectionKey,
+    slotKey,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const { error } = await supabase
+    .from("diary_chapter_photos")
+    .update({ media_id: null })
+    .eq("book_id", bookId)
+    .eq("section_key", sectionKey)
+    .eq("slot_key", slotKey);
+
+  if (error) {
+    if (isMissingMonthTableError(error)) {
+      return;
+    }
+    throw new Error(`Failed to clear chapter photo: ${error.message}`);
   }
 
   if (previousMediaId) {

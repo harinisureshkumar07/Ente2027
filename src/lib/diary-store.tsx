@@ -12,19 +12,25 @@ import React, {
 import { TOTAL_ACTIVE_PAGES } from "@/src/lib/diary-modules";
 import { createClient } from "@/src/lib/supabase/client";
 import {
+  clearChapterPhotoSlot,
   clearMonthPhotoSlot,
   clearProfileAvatar,
   clearSlotImage,
   loadAuthenticatedDiary,
+  replaceChapterPhotoSlot,
   replaceMonthPhotoSlot,
   replaceProfileAvatar,
   replaceSlotImage,
+  saveChapterEntryData,
   saveFreeformEntryText,
   saveMonthEntryText,
   saveSlotText,
   updateProfileText,
 } from "@/src/lib/supabase/diary-api";
 import type {
+  ChapterSectionKey,
+  DiaryChapterEntryRow,
+  DiaryChapterPhotoRow,
   DiaryMonthEntryRow,
   DiaryMonthPhotoRow,
   DiarySlotRow,
@@ -96,6 +102,11 @@ export interface DiaryPagesData {
   predictions: [string, string, string];
   futureLetter: string;
   months: Record<number, MonthMemory>;
+  chapterData: Record<ChapterSectionKey, Record<string, string | string[]>>;
+  chapterPhotos: Record<
+    string,
+    { url: string | null; mediaId: string | null; storagePath: string | null }
+  >;
 }
 
 export type AuthStatus = "loading" | "authenticated" | "guest" | "logged_out";
@@ -184,6 +195,12 @@ function createDefaultPages(): DiaryPagesData {
     futureLetter:
       "Dear December 2027 Me,\nI hope this notebook feels heavier with laughter, small wins, and moments you almost forgot to write down...",
     months: createDefaultMonths(),
+    chapterData: {
+      unfiltered_mind: {},
+      little_universe: {},
+      year_lived: {},
+    },
+    chapterPhotos: {},
   };
 }
 
@@ -230,6 +247,20 @@ interface DiaryContextValue {
     file: File
   ) => Promise<AuthResult>;
   clearMonthPhoto: (monthIndex: number, slotIndex: number) => Promise<AuthResult>;
+  updateChapterField: (
+    sectionKey: ChapterSectionKey,
+    fieldKey: string,
+    value: string | string[]
+  ) => void;
+  uploadChapterPhoto: (
+    sectionKey: ChapterSectionKey,
+    slotKey: string,
+    file: File
+  ) => Promise<AuthResult>;
+  clearChapterPhoto: (
+    sectionKey: ChapterSectionKey,
+    slotKey: string
+  ) => Promise<AuthResult>;
   updateUserProfile: (patch: { fullName?: string; bio?: string }) => Promise<AuthResult>;
   uploadAvatar: (file: File) => Promise<AuthResult>;
   clearAvatar: () => Promise<AuthResult>;
@@ -301,12 +332,52 @@ function writeLocalMonth(userId: string, monthIndex: number, memory: MonthMemory
   }
 }
 
+function getLocalChaptersKey(userId: string) {
+  return `ente_2027_chapters_${userId}`;
+}
+
+function readLocalChapters(
+  userId: string
+): Partial<Record<ChapterSectionKey, Record<string, string | string[]>>> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(getLocalChaptersKey(userId));
+    return raw
+      ? (JSON.parse(raw) as Partial<
+          Record<ChapterSectionKey, Record<string, string | string[]>>
+        >)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalChapter(
+  userId: string,
+  sectionKey: ChapterSectionKey,
+  data: Record<string, string | string[]>
+) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = readLocalChapters(userId);
+    current[sectionKey] = data;
+    window.localStorage.setItem(
+      getLocalChaptersKey(userId),
+      JSON.stringify(current)
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 function mapSlotsToPages(
   slotEntries: DiarySlotRow[],
   freeformEntries: Array<{ entry_key: FreeformEntryKey; content: string }>,
   mediaById: Record<string, { asset: { storage_path: string }; signedUrl: string | null }>,
   monthEntries: DiaryMonthEntryRow[] = [],
-  monthPhotos: DiaryMonthPhotoRow[] = []
+  monthPhotos: DiaryMonthPhotoRow[] = [],
+  chapterEntries: DiaryChapterEntryRow[] = [],
+  chapterPhotos: DiaryChapterPhotoRow[] = []
 ): DiaryPagesData {
   const next = createDefaultPages();
 
@@ -378,6 +449,24 @@ function mapSlotsToPages(
     }
   }
 
+  for (const cEntry of chapterEntries) {
+    if (cEntry.data && typeof cEntry.data === "object") {
+      next.chapterData[cEntry.section_key] = cEntry.data as Record<
+        string,
+        string | string[]
+      >;
+    }
+  }
+
+  for (const cPhoto of chapterPhotos) {
+    const media = cPhoto.media_id ? mediaById[cPhoto.media_id] : undefined;
+    next.chapterPhotos[`${cPhoto.section_key}:${cPhoto.slot_key}`] = {
+      url: media?.signedUrl ?? null,
+      mediaId: cPhoto.media_id,
+      storagePath: media?.asset.storage_path ?? null,
+    };
+  }
+
   return next;
 }
 
@@ -439,8 +528,20 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         loaded.freeformEntries,
         loaded.mediaById,
         loaded.monthEntries,
-        loaded.monthPhotos
+        loaded.monthPhotos,
+        loaded.chapterEntries,
+        loaded.chapterPhotos
       );
+      if (loaded.chapterEntries.length === 0) {
+        const localChapters = readLocalChapters(authUser.id);
+        (["unfiltered_mind", "little_universe", "year_lived"] as const).forEach(
+          (sk) => {
+            if (localChapters[sk]) {
+              mapped.chapterData[sk] = localChapters[sk]!;
+            }
+          }
+        );
+      }
       if (loaded.monthEntries.length === 0) {
         const localMonths = readLocalMonths(authUser.id);
         for (const [k, v] of Object.entries(localMonths)) {
@@ -1137,6 +1238,154 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     [authStatus, bookId, currentPage, supabase, requestGuestAuth]
   );
 
+  const scheduleChapterSave = useCallback(
+    (
+      sectionKey: ChapterSectionKey,
+      data: Record<string, string | string[]>
+    ) => {
+      if (authStatus !== "authenticated" || !bookId || !user.id) return;
+      const key = `chapter:${sectionKey}`;
+      const seq = (saveSeqRef.current[key] ?? 0) + 1;
+      saveSeqRef.current[key] = seq;
+
+      const userId = user.id;
+      const task = () =>
+        saveChapterEntryData({
+          supabase,
+          userId,
+          bookId,
+          sectionKey,
+          data,
+        });
+
+      pendingTasksRef.current[key] = task;
+      delete failedTasksRef.current[key];
+      setSaveStatus("saving");
+
+      if (debounceTimersRef.current[key]) {
+        window.clearTimeout(debounceTimersRef.current[key]);
+      }
+
+      debounceTimersRef.current[key] = window.setTimeout(() => {
+        delete debounceTimersRef.current[key];
+        void executeSaveTask(key, seq, task);
+      }, 450);
+    },
+    [authStatus, bookId, user.id, supabase, executeSaveTask]
+  );
+
+  const updateChapterField = useCallback(
+    (
+      sectionKey: ChapterSectionKey,
+      fieldKey: string,
+      value: string | string[]
+    ) => {
+      if (authStatus !== "authenticated") {
+        requestGuestAuth(currentPage);
+        return;
+      }
+      const currentSection = pagesRef.current.chapterData[sectionKey] ?? {};
+      const nextSection = { ...currentSection, [fieldKey]: value };
+      setPages((prev) => ({
+        ...prev,
+        chapterData: {
+          ...prev.chapterData,
+          [sectionKey]: nextSection,
+        },
+      }));
+      if (user.id) {
+        writeLocalChapter(user.id, sectionKey, nextSection);
+      }
+      scheduleChapterSave(sectionKey, nextSection);
+    },
+    [authStatus, currentPage, requestGuestAuth, scheduleChapterSave, user.id]
+  );
+
+  const uploadChapterPhoto = useCallback(
+    async (
+      sectionKey: ChapterSectionKey,
+      slotKey: string,
+      file: File
+    ): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !user.id || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to upload photos." };
+      }
+      const mapKey = `${sectionKey}:${slotKey}`;
+      const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
+      try {
+        const uploaded = await replaceChapterPhotoSlot({
+          supabase,
+          userId: user.id,
+          bookId,
+          sectionKey,
+          slotKey,
+          file,
+          previousMediaId: prevPhoto?.mediaId ?? null,
+          previousStoragePath: prevPhoto?.storagePath ?? null,
+        });
+        setPages((prev) => ({
+          ...prev,
+          chapterPhotos: {
+            ...prev.chapterPhotos,
+            [mapKey]: {
+              url: uploaded.signedUrl,
+              mediaId: uploaded.asset.id,
+              storagePath: uploaded.asset.storage_path,
+            },
+          },
+        }));
+        setSaveError(null);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to upload photo.";
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth]
+  );
+
+  const clearChapterPhoto = useCallback(
+    async (
+      sectionKey: ChapterSectionKey,
+      slotKey: string
+    ): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to edit photos." };
+      }
+      const mapKey = `${sectionKey}:${slotKey}`;
+      const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
+      try {
+        await clearChapterPhotoSlot({
+          supabase,
+          bookId,
+          sectionKey,
+          slotKey,
+          previousMediaId: prevPhoto?.mediaId ?? null,
+          previousStoragePath: prevPhoto?.storagePath ?? null,
+        });
+        setPages((prev) => ({
+          ...prev,
+          chapterPhotos: {
+            ...prev.chapterPhotos,
+            [mapKey]: { url: null, mediaId: null, storagePath: null },
+          },
+        }));
+        setSaveError(null);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to remove photo.";
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [authStatus, bookId, currentPage, supabase, requestGuestAuth]
+  );
+
   const updateUserProfile = useCallback(
     async (patch: {
       fullName?: string;
@@ -1456,6 +1705,9 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         updateMonth,
         uploadMonthPhoto,
         clearMonthPhoto,
+        updateChapterField,
+        uploadChapterPhoto,
+        clearChapterPhoto,
         updateUserProfile,
         uploadAvatar,
         clearAvatar,

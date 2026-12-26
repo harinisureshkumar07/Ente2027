@@ -236,7 +236,7 @@ export function DiaryHome() {
           <div className="mb-6 rounded-[20px] border border-[#682412]/25 bg-white/85 p-4 shadow-sm no-print">
             <div className="flex items-center justify-between mb-2.5">
               <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#682412]">
-                Jump to Page (01 – {TOTAL_ACTIVE_PAGES} Active · Future Chapters Coming Soon)
+                Jump to Page (01 – {TOTAL_ACTIVE_PAGES})
               </p>
               <button
                 type="button"
