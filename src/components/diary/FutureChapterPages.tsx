@@ -570,42 +570,53 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 33) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#13294B] p-8 flex flex-col items-center justify-center overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#142D58] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/little-universe/page_artwork/my-little-universe-section-cover.png"
           alt="My Little Universe"
-          className="w-full h-full object-cover absolute inset-0"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
       </div>
     );
   }
 
   if (page === 34) {
-    const captions = lu.getArray("screen_captions", 6);
+    const captions = lu.getArray("screen_ulagam_texts", 6);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <div className="flex items-baseline justify-between mb-3">
-          <h3 className="font-aladin text-[26px] text-[#FAF3E6]">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-5 sm:p-6 flex flex-col overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/decorations/gold-sparkle-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-2 right-2 w-16 h-auto object-contain opacity-80"
+        />
+        <div className="flex items-baseline justify-between mb-3 relative z-10">
+          <h3 className="font-aladin text-[26px] text-[#FFF5E3]">
             En Screen உலகம்!!
           </h3>
-          <span className="text-[11px] italic text-[#E1A336]">
+          <span className="text-[11px] italic text-[#E8AD35]">
             Favourite movies, series, anime
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-3.5 flex-1">
+        <div className="grid grid-cols-2 gap-3.5 flex-1 relative z-10 pr-2">
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <div
               key={`scr-${idx}`}
-              className={`bg-white p-2 rounded-[3px] shadow-md flex flex-col ${
+              className={`relative bg-white p-2 rounded-[3px] shadow-md flex flex-col ${
                 idx % 2 === 0 ? "-rotate-2" : "rotate-2"
               }`}
             >
+              <span
+                aria-hidden="true"
+                className="absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 w-3 h-3 rounded-full bg-gradient-to-br from-[#F24B3B] to-[#8F150C] border border-[#4D0B06]"
+              />
               <ChapterPhotoButton
-                url={lu.getPhotoUrl(`screen_${idx}`)}
-                label={`Screen ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`screen_${idx}`, f)}
-                onRemove={() => lu.removePhoto(`screen_${idx}`)}
+                url={lu.getPhotoUrl(`screen_ulagam_photo_0${idx + 1}`)}
+                label={`Screen Ulagam photo ${idx + 1}`}
+                onUpload={(f) => lu.uploadPhoto(`screen_ulagam_photo_0${idx + 1}`, f)}
+                onRemove={() => lu.removePhoto(`screen_ulagam_photo_0${idx + 1}`)}
                 className="w-full flex-1 min-h-[115px]"
               />
               <input
@@ -613,68 +624,76 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
                 value={captions[idx]}
                 onFocus={lu.requestAuth}
                 onChange={(e) =>
-                  lu.setArrayItem("screen_captions", 6, idx, e.target.value)
+                  lu.setArrayItem("screen_ulagam_texts", 6, idx, e.target.value)
                 }
                 placeholder="Fill me in..."
-                className="mt-1.5 text-center text-[11px] font-semibold text-[#682412] bg-transparent focus:outline-none"
+                aria-label={`Screen Ulagam caption ${idx + 1}`}
+                className="mt-1.5 text-center text-[11px] font-semibold text-[#682412] placeholder:text-[#7A7A7A] placeholder:underline bg-transparent focus:outline-none"
               />
             </div>
           ))}
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/stickers/anime-laughing-character-sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-28 h-auto object-contain z-20"
+        />
       </div>
     );
   }
 
   if (page === 35) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#642614] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
+      <div className="relative h-full min-h-[780px] bg-[#8B3D25] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
           If You Know Me, You Know
         </h3>
-        <p className="text-[11.5px] italic text-[#E1A336] mb-3">
+        <p className="text-[11.5px] italic text-[#E8AD35] mb-3">
           Your signature favourites and habits
         </p>
-        <WritingCard
+        <FeatherPaperPanel
           prompt="Your space to write"
-          value={lu.getText("if_you_know_me")}
+          value={lu.getText("know_me_text_01")}
           onFocus={lu.requestAuth}
-          onChange={(v) => lu.setText("if_you_know_me", v)}
+          onChange={(v) => lu.setText("know_me_text_01", v)}
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/little-universe/decorations/tom-and-jerry-cartoon-sticker.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1 left-2 w-28 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-1 left-2 w-28 h-auto object-contain z-20"
         />
       </div>
     );
   }
 
   if (page === 36) {
-    const labels = lu.getArray("gaming_labels", 5);
+    const labels = lu.getArray("gaming_texts", 5);
     return (
-      <div className="relative h-full min-h-[780px] bg-gradient-to-b from-[#5F228A] via-[#A91E79] to-[#D91B5C] p-5 sm:p-6 flex flex-col overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-gradient-to-b from-[#563078] via-[#A91E79] to-[#D91B5C] p-5 sm:p-6 flex flex-col overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/little-universe/stickers/gaming-moments-title-sticker.png"
           alt="Gaming Moments"
-          className="w-60 h-auto object-contain mb-1"
+          className="w-60 h-auto object-contain mb-1 relative z-10"
         />
-        <p className="text-[11px] italic text-white/90 mb-3">
+        <p className="text-[11px] italic text-white/90 mb-3 relative z-10">
           Every level-up, win, and little gaming memory deserves a place here.
         </p>
-        <div className="grid grid-cols-3 gap-2.5 flex-1 items-center">
+        <div className="grid grid-cols-3 gap-2.5 flex-1 items-center relative z-10">
           {[0, 1, 2, 3, 4].map((idx) => (
             <div
               key={`gm-${idx}`}
               className="rounded-xl border-2 border-[#00E5FF] bg-[#141126] p-1.5 flex flex-col shadow-lg"
             >
               <ChapterPhotoButton
-                url={lu.getPhotoUrl(`gaming_${idx}`)}
-                label={`Gaming ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`gaming_${idx}`, f)}
-                onRemove={() => lu.removePhoto(`gaming_${idx}`)}
+                url={lu.getPhotoUrl(`gaming_photo_0${idx + 1}`)}
+                label={`Gaming photo ${idx + 1}`}
+                onUpload={(f) => lu.uploadPhoto(`gaming_photo_0${idx + 1}`, f)}
+                onRemove={() => lu.removePhoto(`gaming_photo_0${idx + 1}`)}
                 className="w-full aspect-[3/4] rounded-md"
                 darkBg={false}
               />
@@ -683,10 +702,11 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
                 value={labels[idx]}
                 onFocus={lu.requestAuth}
                 onChange={(e) =>
-                  lu.setArrayItem("gaming_labels", 5, idx, e.target.value)
+                  lu.setArrayItem("gaming_texts", 5, idx, e.target.value)
                 }
                 placeholder="Add"
-                className="mt-1 text-center text-[10.5px] font-semibold text-white bg-transparent focus:outline-none"
+                aria-label={`Gaming label ${idx + 1}`}
+                className="mt-1 text-center text-[10.5px] font-semibold text-white placeholder:text-white/70 placeholder:underline bg-transparent focus:outline-none"
               />
             </div>
           ))}
@@ -698,8 +718,8 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
   if (page === 37) {
     return (
       <div className="relative h-full min-h-[780px] bg-[#965529] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <h3 className="font-aladin text-[26px] text-[#FAF3E6]">
+        <div className="flex items-start justify-between gap-2 mb-3 relative z-10">
+          <h3 className="font-aladin text-[26px] text-[#FFF5E3]">
             Fvrt Instagram Stories
           </h3>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -709,23 +729,27 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
             className="w-28 h-auto object-contain"
           />
         </div>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center">
+        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10">
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <div
               key={`ig-${idx}`}
-              className={`bg-white p-1.5 pb-3 rounded-[2px] shadow-md ${
+              className={`bg-white p-1.5 pb-2.5 rounded-[2px] shadow-md ${
                 idx % 2 === 0 ? "-rotate-3" : "rotate-3"
               }`}
             >
               <ChapterPhotoButton
-                url={lu.getPhotoUrl(`insta_${idx}`)}
-                label={`Story ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`insta_${idx}`, f)}
-                onRemove={() => lu.removePhoto(`insta_${idx}`)}
+                url={lu.getPhotoUrl(`instagram_story_photo_0${idx + 1}`)}
+                label={`Instagram story ${idx + 1}`}
+                onUpload={(f) =>
+                  lu.uploadPhoto(`instagram_story_photo_0${idx + 1}`, f)
+                }
+                onRemove={() =>
+                  lu.removePhoto(`instagram_story_photo_0${idx + 1}`)
+                }
                 className="w-full aspect-[3/4]"
                 darkBg={false}
               />
-              <div className="mt-1 text-[9px] text-[#682412] flex justify-between px-0.5">
+              <div className="mt-1 text-[9px] text-[#682412] flex justify-between px-0.5 select-none">
                 <span>♥ ○ ▽</span>
                 <span>🔖</span>
               </div>
@@ -1020,46 +1044,75 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 33) {
-    const songTitles = lu.getArray("music_titles", 6);
+    const songTitles = lu.getArray("music_songs", 6);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#1E355E] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between mb-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/little-universe/decorations/vinyl-record-illustration.png"
-            alt=""
-            aria-hidden="true"
-            className="w-16 h-auto object-contain"
-          />
-          <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
+      <div className="relative h-full min-h-[780px] bg-[#173F70] p-5 sm:p-6 flex flex-col overflow-hidden">
+        {/* Top-left vinyl + guitar & top-right music staff */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/decorations/vinyl-record-illustration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-0 left-0 w-20 h-auto object-contain z-10"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/ui_elements/music-staff-note-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-2 right-0 w-36 h-auto object-contain opacity-80"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/decorations/torn-vintage-newspaper-strip.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-44 h-auto object-contain opacity-90"
+        />
+
+        <div className="flex items-center justify-end mb-3 relative z-10 pr-2">
+          <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
             My Music World
           </h3>
         </div>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center">
+        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10 pb-8">
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <div
               key={`mus-${idx}`}
-              className="rounded-xl bg-white p-2 shadow-lg flex flex-col"
+              className="group relative rounded-xl bg-white p-2 shadow-lg flex flex-col"
             >
               <ChapterPhotoButton
-                url={lu.getPhotoUrl(`music_${idx}`)}
-                label={`Track ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`music_${idx}`, f)}
-                onRemove={() => lu.removePhoto(`music_${idx}`)}
-                className="w-full aspect-square rounded-md bg-[#23395D]"
+                url={lu.getPhotoUrl(`music_photo_0${idx + 1}`)}
+                label={`Song cover ${idx + 1}`}
+                onUpload={(f) => lu.uploadPhoto(`music_photo_0${idx + 1}`, f)}
+                onRemove={() => lu.removePhoto(`music_photo_0${idx + 1}`)}
+                className="w-full aspect-square rounded-md bg-[#1B325E]"
               />
-              <input
-                type="text"
-                value={songTitles[idx]}
-                onFocus={lu.requestAuth}
-                onChange={(e) =>
-                  lu.setArrayItem("music_titles", 6, idx, e.target.value)
-                }
-                placeholder="Song / Artist..."
-                className="mt-1.5 text-[10.5px] font-semibold text-[#1E355E] bg-transparent focus:outline-none text-center"
-              />
-              <div className="mt-1 text-[10px] text-[#1E355E]/70 text-center select-none">
-                ⏮ ▶ ⏭
+              <div className="mt-1.5 flex items-center gap-1">
+                <input
+                  type="text"
+                  value={songTitles[idx]}
+                  onFocus={lu.requestAuth}
+                  onChange={(e) =>
+                    lu.setArrayItem("music_songs", 6, idx, e.target.value)
+                  }
+                  placeholder="Song name..."
+                  aria-label={`Music World song ${idx + 1}`}
+                  className="w-full text-[10.5px] font-semibold text-[#173F70] placeholder:text-[#7A7A7A] bg-transparent focus:outline-none text-center"
+                />
+                {songTitles[idx] && (
+                  <button
+                    type="button"
+                    onClick={() => lu.setArrayItem("music_songs", 6, idx, "")}
+                    aria-label={`Clear song ${idx + 1}`}
+                    className="text-[11px] font-bold text-[#682412]/60 hover:text-[#682412] opacity-0 group-hover:opacity-100 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <div className="mt-1 text-[10px] text-[#173F70]/70 text-center select-none">
+                ≡ &nbsp; ↺ &nbsp; ⏮ ▶ ⏭ &nbsp; 🔀
               </div>
             </div>
           ))}
@@ -1069,13 +1122,13 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 34) {
-    const comfortTexts = lu.getArray("comfort_texts", 5);
+    const comfortTexts = lu.getArray("comfort_zone_texts", 5);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-5 sm:p-6 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
           En Comfort Zone
         </h3>
-        <p className="text-[11px] italic text-[#E1A336] mb-3">
+        <p className="text-[11px] italic text-[#E8AD35] mb-3">
           Favourite food, coffee orders, snacks, restaurants and little things
           that make your day.
         </p>
@@ -1084,32 +1137,39 @@ export function FutureChapterRightPage({ page }: { page: number }) {
             <StarPhotoPillRow
               key={`cmf-${idx}`}
               textValue={comfortTexts[idx]}
-              photoUrl={lu.getPhotoUrl(`comfort_${idx}`)}
+              photoUrl={lu.getPhotoUrl(`comfort_zone_photo_0${idx + 1}`)}
               placeholder="Type Pannunga..."
               onFocus={lu.requestAuth}
               onTextChange={(v) =>
-                lu.setArrayItem("comfort_texts", 5, idx, v)
+                lu.setArrayItem("comfort_zone_texts", 5, idx, v)
               }
-              onUpload={(f) => lu.uploadPhoto(`comfort_${idx}`, f)}
-              onRemove={() => lu.removePhoto(`comfort_${idx}`)}
+              onUpload={(f) => lu.uploadPhoto(`comfort_zone_photo_0${idx + 1}`, f)}
+              onRemove={() => lu.removePhoto(`comfort_zone_photo_0${idx + 1}`)}
             />
           ))}
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/decorations/friends-on-sofa-illustration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-36 h-auto object-contain z-20"
+        />
       </div>
     );
   }
 
   if (page === 35) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#642614] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
+      <div className="relative h-full min-h-[780px] bg-[#8B3D25] p-5 sm:p-6 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
           My Style Diary
         </h3>
-        <p className="text-[11px] italic text-[#E1A336] mb-3">
-          Favourite outfits, fashion inspirations, accessories &amp; personal
-          aesthetics.
+        <p className="text-[11px] italic text-[#E8AD35] mb-3">
+          Favourite outfits, fashion inspirations, accessories, dream looks and
+          personal aesthetics.
         </p>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center">
+        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10">
           {[0, 1, 2, 3, 4, 5].map((idx) => (
             <div
               key={`sty-${idx}`}
@@ -1118,10 +1178,14 @@ export function FutureChapterRightPage({ page }: { page: number }) {
               }`}
             >
               <ChapterPhotoButton
-                url={lu.getPhotoUrl(`style_${idx}`)}
-                label={`Style ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`style_${idx}`, f)}
-                onRemove={() => lu.removePhoto(`style_${idx}`)}
+                url={lu.getPhotoUrl(`style_diary_photo_0${idx + 1}`)}
+                label={`Style Diary photo ${idx + 1}`}
+                onUpload={(f) =>
+                  lu.uploadPhoto(`style_diary_photo_0${idx + 1}`, f)
+                }
+                onRemove={() =>
+                  lu.removePhoto(`style_diary_photo_0${idx + 1}`)
+                }
                 className="w-full aspect-[3/4]"
               />
             </div>
@@ -1133,40 +1197,62 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 36) {
     return (
-      <div className="relative h-full min-h-[780px] bg-gradient-to-b from-[#5F228A] via-[#A91E79] to-[#233258] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <WritingCard
-          prompt="Share your game story here..."
-          value={lu.getText("gaming_story")}
-          onFocus={lu.requestAuth}
-          onChange={(v) => lu.setText("gaming_story", v)}
-          className="max-h-[470px]"
-        />
+      <div className="relative h-full min-h-[780px] bg-gradient-to-b from-[#563078] via-[#A91E79] to-[#1D2D50] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <div className="relative z-20 rounded-[22px] bg-[#FFF5E3] border-2 border-[#25231F] p-5 shadow-md flex flex-col h-[460px]">
+          <div className="flex items-center gap-2 mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/little-universe/decorations/game-controller-small-illustration.png"
+              alt=""
+              aria-hidden="true"
+              className="w-7 h-auto object-contain select-none"
+            />
+            <span className="text-[12px] font-bold text-[#25231F] underline underline-offset-2">
+              Share your game story here...
+            </span>
+          </div>
+          <textarea
+            value={lu.getText("gaming_page_2_text_01")}
+            onFocus={lu.requestAuth}
+            onChange={(e) => lu.setText("gaming_page_2_text_01", e.target.value)}
+            placeholder="Share your game story here..."
+            aria-label="Gaming Moments story"
+            className="w-full flex-1 bg-transparent text-[14px] leading-6 text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          />
+        </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/little-universe/page_artwork/my-drive-or-car-moments-page.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-0 w-full h-44 object-contain object-bottom z-10"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-full h-48 object-contain object-bottom z-10"
         />
       </div>
     );
   }
 
   if (page === 37) {
-    const walkNotes = lu.getArray("walk_notes", 6);
+    const walkNotes = lu.getArray("open_air_notes", 6);
     return (
       <div className="relative h-full min-h-[780px] bg-[#965529] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/decorations/nit star sky 2.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-overlay"
+        />
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] relative z-10">
           Open-air Moments
         </h3>
-        <p className="text-[11px] italic text-[#FAF3E6]/85 mb-3">
+        <p className="text-[11px] italic text-[#FFF5E3]/85 mb-3 relative z-10">
           Keep the memories of your peaceful walks alive
         </p>
         <div className="flex flex-col gap-2.5 flex-1 justify-center z-10">
           {walkNotes.map((w, idx) => (
             <div
               key={`walk-${idx}`}
-              className={`w-[78%] rounded-[14px] bg-white border-2 border-[#1E1A17] px-3.5 py-2 shadow-md ${
+              className={`relative w-[76%] rounded-[14px] bg-white border-2 border-[#25231F] px-3.5 py-2 shadow-md ${
                 idx % 2 === 1 ? "self-end" : "self-start"
               }`}
             >
@@ -1175,10 +1261,15 @@ export function FutureChapterRightPage({ page }: { page: number }) {
                 value={w}
                 onFocus={lu.requestAuth}
                 onChange={(e) =>
-                  lu.setArrayItem("walk_notes", 6, idx, e.target.value)
+                  lu.setArrayItem("open_air_notes", 6, idx, e.target.value)
                 }
                 placeholder="Walk notes.."
-                className="w-full bg-transparent text-[12px] text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none"
+                aria-label={`Open-air note ${idx + 1}`}
+                className="w-full bg-transparent text-[12px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-2 left-5 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
               />
             </div>
           ))}
@@ -1188,7 +1279,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           src="/assets/little-universe/decorations/travel-couple-illustration.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-2 w-32 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-0 left-2 w-32 h-auto object-contain z-20"
         />
       </div>
     );
