@@ -53,7 +53,13 @@ export function getSpreadLeafSurface(p: number, side: "left" | "right"): string 
 }
 
 export type FlipTransition = {
-  kind: "open-cover" | "close-cover" | "flip-next" | "flip-prev";
+  kind:
+    | "open-cover"
+    | "close-cover"
+    | "open-back-cover"
+    | "close-back-cover"
+    | "flip-next"
+    | "flip-prev";
   fromPage: number;
   toPage: number;
 } | null;
@@ -380,6 +386,97 @@ export function BookFlipStage({
             />
           ) : (
             <PageOneCover />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 2B. BACK COVER CLOSE / OPEN 3D FLIP (Page 41 <-> Page 42)
+  if (
+    transition.kind === "close-back-cover" ||
+    transition.kind === "open-back-cover"
+  ) {
+    const isClosing = transition.kind === "close-back-cover";
+
+    return (
+      <div className="book-stage w-full overflow-visible">
+        {/* Desktop 3D Back Cover Closing / Opening */}
+        <div
+          className={`hidden lg:block relative w-full max-w-[1166px] mx-auto preserve-3d ${
+            isClosing ? "animate-book-back-slide-out" : "animate-book-back-slide-in"
+          }`}
+        >
+          {/* Base Right Half of Page 41 (A Letter Your Future Self) */}
+          <div
+            className={`relative w-full grid grid-cols-2 lg:h-[780px] ${
+              isClosing ? "animate-hide-close-base" : "animate-reveal-open-base"
+            }`}
+          >
+            <div aria-hidden="true" />
+            <div className="relative rounded-r-[12px] bg-[#A74423] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden">
+              <SpreadRightPage page={41} />
+            </div>
+          </div>
+
+          {/* Center Spiral Binding */}
+          <div
+            className={
+              isClosing ? "animate-hide-close-base" : "animate-reveal-open-base"
+            }
+          >
+            {renderDesktopSpiralRings()}
+          </div>
+
+          {/* Dynamic Spine Shadow Pulse */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-24 bg-gradient-to-r from-black/0 via-black/45 to-black/0 z-30 animate-flip-shadow"
+          />
+
+          {/* Hinged 3D Back Cover Leaf (Front = Page 41 Left, Back = Closed Back Cover) */}
+          <div
+            className={`absolute top-0 bottom-0 left-0 w-1/2 z-30 preserve-3d ${
+              isClosing
+                ? "animate-book-back-cover-close"
+                : "animate-book-back-cover-open"
+            }`}
+          >
+            {/* Front Face: Page 41 Left (Things I Didn't Expect) */}
+            <div className="absolute inset-0 backface-hidden rounded-l-[12px] bg-[#A74423] shadow-[0_26px_64px_rgba(40,26,15,0.34)] overflow-hidden">
+              <SpreadLeftPage page={41} />
+            </div>
+
+            {/* Back Face: Closed Spiral Back Cover */}
+            <div className="absolute inset-0 backface-hidden [transform:rotateY(180deg)] flex items-center justify-center rounded-l-[22px]">
+              <div className="w-full max-w-[590px] mx-auto">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/year-lived/page_artwork/back-cover-closing.png"
+                  alt="Ente 2027 Back Cover"
+                  className="w-full h-auto select-none pointer-events-none drop-shadow-[0_24px_48px_rgba(40,26,15,0.28)]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Fallback 3D Back Cover Flip */}
+        <div
+          className={`lg:hidden ${
+            isClosing ? "animate-mobile-flip-next" : "animate-mobile-flip-prev"
+          }`}
+        >
+          {isClosing ? (
+            <PageFortyTwoClosingCover />
+          ) : (
+            <SpreadSpiralNotebook
+              variant="edge-to-edge"
+              leftSurfaceClassName={getSpreadLeafSurface(41, "left")}
+              rightSurfaceClassName={getSpreadLeafSurface(41, "right")}
+              leftPage={<SpreadLeftPage page={41} />}
+              rightPage={<SpreadRightPage page={41} />}
+            />
           )}
         </div>
       </div>

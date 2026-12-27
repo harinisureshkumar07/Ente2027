@@ -54,6 +54,25 @@ export function DiaryHome() {
     null
   );
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [showStickyNav, setShowStickyNav] = useState(true);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleScroll = () => {
+      const y = window.scrollY;
+      if (y < 420) {
+        setShowStickyNav(true);
+      } else if (y < lastScrollYRef.current - 6) {
+        setShowStickyNav(true);
+      } else if (y > lastScrollYRef.current + 6) {
+        setShowStickyNav(false);
+      }
+      lastScrollYRef.current = y;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -86,11 +105,7 @@ export function DiaryHome() {
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      if (
-        prefersReducedMotion ||
-        clamped === TOTAL_ACTIVE_PAGES ||
-        currentPage === TOTAL_ACTIVE_PAGES
-      ) {
+      if (prefersReducedMotion) {
         setCurrentPage(clamped);
         return;
       }
@@ -103,6 +118,18 @@ export function DiaryHome() {
         duration = 860;
       } else if (currentPage > 1 && clamped === 1) {
         kind = "close-cover";
+        duration = 860;
+      } else if (
+        currentPage < TOTAL_ACTIVE_PAGES &&
+        clamped === TOTAL_ACTIVE_PAGES
+      ) {
+        kind = "close-back-cover";
+        duration = 860;
+      } else if (
+        currentPage === TOTAL_ACTIVE_PAGES &&
+        clamped < TOTAL_ACTIVE_PAGES
+      ) {
+        kind = "open-back-cover";
         duration = 860;
       } else if (clamped > currentPage) {
         kind = "flip-next";
@@ -200,8 +227,14 @@ export function DiaryHome() {
         </div>
       </section>
 
-      {/* Olive 5-Module Navigation Pill Bar (top of page only) */}
-      <div className="relative z-30 -mt-7 px-4 flex justify-center no-print">
+      {/* Scroll-Up Sticky Olive 5-Module Navigation Pill Bar */}
+      <div
+        className={`sticky top-3 z-30 -mt-7 px-4 flex justify-center transition-all duration-300 no-print ${
+          showStickyNav
+            ? "translate-y-0 opacity-100"
+            : "-translate-y-20 opacity-0 pointer-events-none"
+        }`}
+      >
         <nav
           aria-label="Diary chapters"
           className="inline-flex flex-wrap items-center justify-center gap-1 sm:gap-2 rounded-[22px] bg-[#5A5B2A] px-2.5 py-2 shadow-[0_8px_22px_rgba(60,70,46,0.2)] max-w-[1120px]"
