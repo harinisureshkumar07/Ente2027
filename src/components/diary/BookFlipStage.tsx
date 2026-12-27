@@ -18,6 +18,40 @@ import {
 } from "./DiaryPages";
 import { PageFortyTwoClosingCover } from "./FutureChapterPages";
 
+export function isEdgeToEdgePage(p: number): boolean {
+  return p === 3 || p === 4 || (p >= 5 && p <= TOTAL_ACTIVE_PAGES);
+}
+
+export function getSpreadLeafSurface(p: number, side: "left" | "right"): string {
+  if (p === 3) return "bg-[#B84F24]";
+  if (p === 4) return side === "left" ? "bg-[#FFF5E3]" : "bg-[#123F70]";
+  if (p >= 5 && p <= 28) {
+    const meta = getPageMeta(p);
+    const theme =
+      MONTH_BY_MONTH_THEMES[meta.monthIndex ?? 0] ??
+      MONTH_BY_MONTH_THEMES[0];
+    return `bg-[${theme.bgHex}]`;
+  }
+  const chapterColors: Record<number, string> = {
+    29: "bg-[#38422C]",
+    30: "bg-[#23335A]",
+    31: "bg-[#4B4C1E]",
+    32: "bg-[#4A1922]",
+    33: "bg-[#13294B]",
+    34: "bg-[#38422C]",
+    35: "bg-[#642614]",
+    36: "bg-[#5F228A]",
+    37: "bg-[#965529]",
+    38: side === "left" ? "bg-[#7892B5]" : "bg-[#1F355E]",
+    39: "bg-[#642614]",
+    40: "bg-[#38422C]",
+    41: "bg-[#A74423]",
+    42: "bg-[#5E2813]",
+  };
+  if (chapterColors[p]) return chapterColors[p];
+  return "bg-[#3C462E] p-5";
+}
+
 export type FlipTransition = {
   kind: "open-cover" | "close-cover" | "flip-next" | "flip-prev";
   fromPage: number;
@@ -357,37 +391,8 @@ export function BookFlipStage({
   const baseLeftPage = isNext ? transition.fromPage : transition.toPage;
   const baseRightPage = isNext ? transition.toPage : transition.fromPage;
 
-  const isEdgeToEdge = (p: number) =>
-    p === 3 || p === 4 || (p >= 5 && p <= TOTAL_ACTIVE_PAGES);
-  const getLeafSurface = (p: number, side: "left" | "right") => {
-    if (p === 3) return "bg-[#B84F24]";
-    if (p === 4) return side === "left" ? "bg-[#FFF5E3]" : "bg-[#123F70]";
-    if (p >= 5 && p <= 28) {
-      const meta = getPageMeta(p);
-      const theme =
-        MONTH_BY_MONTH_THEMES[meta.monthIndex ?? 0] ??
-        MONTH_BY_MONTH_THEMES[0];
-      return `bg-[${theme.bgHex}]`;
-    }
-    const chapterColors: Record<number, string> = {
-      29: "bg-[#38422C]",
-      30: "bg-[#23335A]",
-      31: "bg-[#4B4C1E]",
-      32: "bg-[#4A1922]",
-      33: "bg-[#13294B]",
-      34: "bg-[#38422C]",
-      35: "bg-[#642614]",
-      36: "bg-[#5F228A]",
-      37: "bg-[#965529]",
-      38: side === "left" ? "bg-[#7892B5]" : "bg-[#1F355E]",
-      39: "bg-[#642614]",
-      40: "bg-[#38422C]",
-      41: "bg-[#A74423]",
-      42: "bg-[#5E2813]",
-    };
-    if (chapterColors[p]) return chapterColors[p];
-    return "bg-[#3C462E] p-5";
-  };
+  const isEdgeToEdge = isEdgeToEdgePage;
+  const getLeafSurface = getSpreadLeafSurface;
 
   return (
     <div className="book-stage w-full">

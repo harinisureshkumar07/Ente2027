@@ -21,6 +21,12 @@ import {
 } from "@/src/components/ui/Icons";
 import { BookFlipStage, FlipTransition } from "./BookFlipStage";
 import { UpcomingModulePreview } from "./DiaryPages";
+import {
+  DiaryPdfExporter,
+  type PdfExportProgress,
+  type PdfExportRequest,
+} from "./DiaryPdfExporter";
+import { SECTION_DOWNLOAD_BUTTON_LABELS } from "@/src/lib/pdf-export";
 
 export function DiaryHome() {
   const {
@@ -31,6 +37,7 @@ export function DiaryHome() {
     saveStatus,
     retryFailedSaves,
     guestAuthPromptPage,
+    requestGuestAuth,
     dismissGuestAuth,
     storageLimitPrompt,
     dismissStorageLimitPrompt,
@@ -42,6 +49,11 @@ export function DiaryHome() {
   const [showPageDrawer, setShowPageDrawer] = useState(false);
   const [transition, setTransition] = useState<FlipTransition>(null);
   const flipTimerRef = useRef<number | null>(null);
+  const [pdfRequest, setPdfRequest] = useState<PdfExportRequest | null>(null);
+  const [pdfProgress, setPdfProgress] = useState<PdfExportProgress | null>(
+    null
+  );
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -149,7 +161,17 @@ export function DiaryHome() {
   };
 
   const handleDownloadDiary = () => {
-    window.print();
+    if (pdfRequest) return;
+    if (authStatus !== "authenticated") {
+      requestGuestAuth(currentPage);
+      return;
+    }
+    setPdfError(null);
+    setPdfRequest({
+      mode: "section",
+      moduleId: activeNavId,
+      id: Date.now(),
+    });
   };
 
   return (
@@ -349,14 +371,38 @@ export function DiaryHome() {
           <EnteButton
             type="button"
             variant="primary"
+            disabled={Boolean(pdfRequest)}
             onClick={handleDownloadDiary}
             className="px-7"
           >
             <DownloadIcon className="w-4 h-4" />
-            <span>Download my 2027 Diary</span>
+            <span>
+              {pdfProgress
+                ? pdfProgress.label
+                : SECTION_DOWNLOAD_BUTTON_LABELS[activeNavId]}
+            </span>
           </EnteButton>
+          {pdfError && (
+            <p className="text-[13px] font-medium text-[#B42318] text-center max-w-[420px]">
+              {pdfError}
+            </p>
+          )}
         </div>
       </main>
+
+      <DiaryPdfExporter
+        request={pdfRequest}
+        onProgress={setPdfProgress}
+        onComplete={() => {
+          setPdfRequest(null);
+          setPdfProgress(null);
+        }}
+        onError={(msg) => {
+          setPdfRequest(null);
+          setPdfProgress(null);
+          setPdfError(msg);
+        }}
+      />
 
       <EnteFooter />
 

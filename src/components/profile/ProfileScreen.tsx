@@ -27,6 +27,11 @@ import {
   ProfileModals,
   ProfileModalType,
 } from "./ProfileModals";
+import {
+  DiaryPdfExporter,
+  type PdfExportProgress,
+  type PdfExportRequest,
+} from "@/src/components/diary/DiaryPdfExporter";
 
 export function ProfileScreen() {
   const {
@@ -47,6 +52,11 @@ export function ProfileScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [pdfRequest, setPdfRequest] = useState<PdfExportRequest | null>(null);
+  const [pdfProgress, setPdfProgress] = useState<PdfExportProgress | null>(
+    null
+  );
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -527,15 +537,46 @@ export function ProfileScreen() {
                 <EnteButton
                   type="button"
                   size="md"
-                  onClick={() => window.print()}
+                  disabled={Boolean(pdfRequest)}
+                  onClick={() => {
+                    if (pdfRequest) return;
+                    if (authStatus !== "authenticated") {
+                      showToast("Please sign in to download your 2027 diary.");
+                      return;
+                    }
+                    setPdfError(null);
+                    setPdfRequest({ mode: "full", id: Date.now() });
+                  }}
                 >
                   <DownloadIcon className="w-4 h-4" />
-                  <span>Download my 2027 Diary</span>
+                  <span>
+                    {pdfProgress
+                      ? pdfProgress.label
+                      : "Download My Complete 2027 Diary"}
+                  </span>
                 </EnteButton>
                 <span className="text-[12px] text-[#7A7A7A]">
-                  Download your memories as a PDF.
+                  {pdfError ? (
+                    <span className="text-[#B42318] font-medium">{pdfError}</span>
+                  ) : (
+                    "Download your complete 2027 diary as a PDF."
+                  )}
                 </span>
               </div>
+              <DiaryPdfExporter
+                request={pdfRequest}
+                onProgress={setPdfProgress}
+                onComplete={() => {
+                  setPdfRequest(null);
+                  setPdfProgress(null);
+                  showToast("Complete 2027 diary PDF downloaded!");
+                }}
+                onError={(msg) => {
+                  setPdfRequest(null);
+                  setPdfProgress(null);
+                  setPdfError(msg);
+                }}
+              />
             </div>
           </div>
 
