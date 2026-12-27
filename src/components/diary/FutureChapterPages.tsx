@@ -289,12 +289,12 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 29) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-8 flex flex-col items-center justify-center overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#38422C] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/stickers/my-unfiltered-things-title-wordmark.png"
+          src="/assets/unfiltered-mind/single_pages/unfiltered-things-title-page.png"
           alt="My Unfiltered Things"
-          className="w-[78%] max-w-[360px] h-auto object-contain drop-shadow-md"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
       </div>
     );
@@ -303,81 +303,82 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
   if (page === 30) {
     const words = um.getArray("repeat_words", 6);
     const songs = um.getArray("repeat_songs", 6);
+    const wordPositions = [
+      "top-[15.5%] left-[10.5%] w-[34%]",
+      "top-[15.5%] left-[50%] w-[34%]",
+      "top-[23%] left-[15.5%] w-[34%]",
+      "top-[23%] left-[56%] w-[34%]",
+      "top-[30.5%] left-[10.5%] w-[34%]",
+      "top-[30.5%] left-[50.5%] w-[34%]",
+    ];
+    const songPositions = [
+      "top-[45.5%] left-[17%] w-[27.5%]",
+      "top-[45.5%] left-[50%] w-[34%]",
+      "top-[53%] left-[15.5%] w-[34%]",
+      "top-[53%] left-[56%] w-[34%]",
+      "top-[60.5%] left-[10.5%] w-[34%]",
+      "top-[60.5%] left-[50.5%] w-[34%]",
+    ];
     return (
-      <div className="relative h-full min-h-[780px] bg-[#23335A] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
-        <div>
-          <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
-            Always on <span className="font-sans text-[22px]">ரிப்பீட்டு !!</span>
-          </h3>
-          <p className="text-[12px] italic text-[#FAF3E6]/85 mt-1 mb-2">
-            words here..
-          </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            {words.map((w, i) => (
-              <input
-                key={`rw-${i}`}
-                type="text"
-                value={w}
-                onFocus={um.requestAuth}
-                onChange={(e) => um.setArrayItem("repeat_words", 6, i, e.target.value)}
-                placeholder={i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"}
-                className="h-9 rounded-full bg-[#FAF3E6] border border-[#1E1A17] px-3.5 text-[11.5px] font-medium text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none"
-              />
-            ))}
-          </div>
-
-          <p className="text-[12px] italic text-[#FAF3E6]/85 mt-4 mb-2">
-            Songs here..
-          </p>
-          <div className="grid grid-cols-2 gap-2.5">
-            {songs.map((s, i) => (
-              <input
-                key={`rs-${i}`}
-                type="text"
-                value={s}
-                onFocus={um.requestAuth}
-                onChange={(e) => um.setArrayItem("repeat_songs", 6, i, e.target.value)}
-                placeholder={i === 0 ? "song name here.." : "Currently stuck on loop?"}
-                className="h-9 rounded-full bg-[#FAF3E6] border border-[#1E1A17] px-3.5 text-[11.5px] font-medium text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none"
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4">
-          <p className="text-[13px] italic text-[#FAF3E6]/90 mb-1.5">
-            A Space for Your Mind&apos;s Repeats
-          </p>
-          <textarea
-            rows={4}
-            value={um.getText("mind_repeats_space")}
+      <div className="relative h-full min-h-[780px] bg-[#23335A] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/single_pages/always-on-my-mind-prompt-page.png"
+          alt="Always on repeat"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        {words.map((w, i) => (
+          <input
+            key={`rw-${i}`}
+            type="text"
+            value={w}
             onFocus={um.requestAuth}
-            onChange={(e) => um.setText("mind_repeats_space", e.target.value)}
-            placeholder="Drop it here.."
-            className="w-full rounded-[20px] bg-[#FAF3E6] border-2 border-[#7A7D3B] p-3.5 text-[13px] text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+            onChange={(e) => um.setArrayItem("repeat_words", 6, i, e.target.value)}
+            placeholder={i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"}
+            aria-label={`Repeat word ${i + 1}`}
+            className={`absolute ${wordPositions[i]} h-[4.2%] rounded-full bg-white px-2.5 text-[11px] font-medium text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none`}
           />
-        </div>
+        ))}
+        {songs.map((s, i) => (
+          <input
+            key={`rs-${i}`}
+            type="text"
+            value={s}
+            onFocus={um.requestAuth}
+            onChange={(e) => um.setArrayItem("repeat_songs", 6, i, e.target.value)}
+            placeholder={i === 0 ? "song name here.." : "Currently stuck on loop?"}
+            aria-label={`Repeat song ${i + 1}`}
+            className={`absolute ${songPositions[i]} h-[4.2%] rounded-full bg-white px-2.5 text-[11px] font-medium text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none`}
+          />
+        ))}
+        <textarea
+          value={um.getText("mind_repeats_space")}
+          onFocus={um.requestAuth}
+          onChange={(e) => um.setText("mind_repeats_space", e.target.value)}
+          placeholder="Drop it here.."
+          aria-label="A Space for Your Mind's Repeats"
+          className="absolute top-[77%] left-[12.5%] w-[73%] h-[16%] bg-[#FAF6E8] p-2 text-[12.5px] leading-5 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+        />
       </div>
     );
   }
 
   if (page === 31) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[30px] text-[#FAF3E6] mb-3">
-          What If Apdi Aagiduchuna?
-        </h3>
-        <WritingCard
-          prompt="Drop your worst fears here..."
-          value={um.getText("worst_fears")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("worst_fears", v)}
-        />
+      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/stickers/olaratha-da-comedy-sticker.png"
-          alt="Olaratha da"
-          className="pointer-events-none absolute bottom-0 right-2 w-40 h-auto object-contain z-20"
+          src="/assets/unfiltered-mind/single_pages/what-if-people-writing-page.png"
+          alt="What If Apdi Aagiduchuna?"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        <textarea
+          value={um.getText("worst_fears")}
+          onFocus={um.requestAuth}
+          onChange={(e) => um.setText("worst_fears", e.target.value)}
+          placeholder="Drop your worst fears here..."
+          aria-label="What If Apdi Aagiduchuna?"
+          className="absolute top-[23%] left-[14%] w-[70%] h-[58%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -385,29 +386,20 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 32) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4A1922] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <div className="flex items-start gap-3 mb-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/unfiltered-mind/stickers/delulu-is-the-solulu-sticker.png"
-            alt="Delulu is the solulu"
-            className="w-28 h-auto object-contain shrink-0"
-          />
-          <div>
-            <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
-              My Delulu Diary
-            </h3>
-            <p className="text-[11.5px] text-[#FAF3E6]/80 leading-4 mt-1">
-              Imagine randomly getting a call saying you won a fully paid trip to
-              Paris. Living my Pinterest life. Reality: still in bed.
-            </p>
-          </div>
-        </div>
-        <WritingCard
-          prompt="Drop here..."
+      <div className="relative h-full min-h-[780px] bg-[#4A1922] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-burgundy-writing-page.png"
+          alt="Delulu Is The Solulu - My Delulu Diary"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        <textarea
           value={um.getText("delulu_left")}
           onFocus={um.requestAuth}
-          onChange={(v) => um.setText("delulu_left", v)}
+          onChange={(e) => um.setText("delulu_left", e.target.value)}
+          placeholder="Drop here..."
+          aria-label="My Delulu Diary"
+          className="absolute top-[35%] left-[18%] w-[65%] h-[55%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -722,27 +714,20 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 29) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <div className="mb-3">
-          <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
-            Solla Nenachum
-          </h3>
-          <p className="text-[16px] font-semibold text-[#FAF3E6] ml-6">
-            சொல்லாத விஷயங்கள்!!
-          </p>
-        </div>
-        <WritingCard
-          prompt="Type here..."
-          value={um.getText("solla_nenachum")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("solla_nenachum", v)}
-        />
+      <div className="relative h-full min-h-[780px] bg-[#38422C] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/stickers/motorcycle-quote-character-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-1 w-40 h-auto object-contain z-20"
+          src="/assets/unfiltered-mind/single_pages/unfiltered-things-writing-page.png"
+          alt="Solla Nenachum"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        <textarea
+          value={um.getText("solla_nenachum")}
+          onFocus={um.requestAuth}
+          onChange={(e) => um.setText("solla_nenachum", e.target.value)}
+          placeholder="Type here..."
+          aria-label="Solla Nenachum"
+          className="absolute top-[25%] left-[13%] w-[68%] h-[58%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -750,22 +735,20 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 30) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#23335A] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
-          Things that give me tension...
-        </h3>
-        <WritingCard
-          prompt="- Enna tension? Spill it here..."
-          value={um.getText("tension_notes")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("tension_notes", v)}
-        />
+      <div className="relative h-full min-h-[780px] bg-[#23335A] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/stickers/tamil-comedy-quote-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-1 w-36 h-auto object-contain z-20"
+          src="/assets/unfiltered-mind/single_pages/things-that-give-me-tension-writing-page.png"
+          alt="Things that give me tension"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        <textarea
+          value={um.getText("tension_notes")}
+          onFocus={um.requestAuth}
+          onChange={(e) => um.setText("tension_notes", e.target.value)}
+          placeholder="- Enna tension? Spill it here..."
+          aria-label="Things that give me tension"
+          className="absolute top-[24%] left-[13%] w-[70%] h-[55%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -773,55 +756,55 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 31) {
     const thoughts = um.getArray("two_am_thoughts", 6);
+    const bubblePositions = [
+      "top-[17.5%] left-[7.5%] w-[39%] h-[8.5%]",
+      "top-[28.5%] left-[53.5%] w-[39%] h-[8.5%]",
+      "top-[40.5%] left-[7.5%] w-[39%] h-[8.5%]",
+      "top-[52%] left-[53%] w-[39%] h-[8.5%]",
+      "top-[69%] left-[8%] w-[39%] h-[8.5%]",
+      "top-[80.5%] left-[51.5%] w-[39%] h-[8.5%]",
+    ];
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6]">
-          2 AM Thoughts
-        </h3>
-        <p className="text-[11.5px] italic text-[#E1A336] mb-3">
-          Random questions, sudden realisations, and weird ideas when trying to
-          sleep.
-        </p>
-        <div className="flex flex-col gap-3 flex-1 justify-center">
-          {thoughts.map((t, idx) => (
-            <div
-              key={`2am-${idx}`}
-              className={`w-[78%] rounded-[14px] bg-white border-2 border-[#1E1A17] px-4 py-2.5 shadow-md ${
-                idx % 2 === 1 ? "self-end" : "self-start"
-              }`}
-            >
-              <input
-                type="text"
-                value={t}
-                onFocus={um.requestAuth}
-                onChange={(e) =>
-                  um.setArrayItem("two_am_thoughts", 6, idx, e.target.value)
-                }
-                placeholder="What random thought is keeping you awake?"
-                className="w-full bg-transparent text-[12px] text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none"
-              />
-            </div>
-          ))}
-        </div>
+      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/single_pages/2-am-thoughts-speech-bubble-page.png"
+          alt="2 AM Thoughts"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        {thoughts.map((t, idx) => (
+          <textarea
+            key={`2am-${idx}`}
+            value={t}
+            onFocus={um.requestAuth}
+            onChange={(e) =>
+              um.setArrayItem("two_am_thoughts", 6, idx, e.target.value)
+            }
+            placeholder="What random thought is keeping you awake?"
+            aria-label={`2 AM thought ${idx + 1}`}
+            className={`absolute ${bubblePositions[idx]} bg-white px-2 py-1 text-[11px] leading-tight text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none resize-none`}
+          />
+        ))}
       </div>
     );
   }
 
   if (page === 32) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4A1922] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <WritingCard
-          prompt="More delulu dreams..."
-          value={um.getText("delulu_right")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("delulu_right", v)}
-        />
+      <div className="relative h-full min-h-[780px] bg-[#4A1922] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/stickers/i-have-no-desire-to-fit-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-1 right-2 w-32 h-auto object-contain z-20"
+          src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-paper-writing-page.png"
+          alt="Delulu continuation"
+          className="w-full h-full object-fill select-none pointer-events-none"
+        />
+        <textarea
+          value={um.getText("delulu_right")}
+          onFocus={um.requestAuth}
+          onChange={(e) => um.setText("delulu_right", e.target.value)}
+          placeholder="More delulu dreams..."
+          aria-label="My Delulu Diary continuation"
+          className="absolute top-[10%] left-[16%] w-[72%] h-[70%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
