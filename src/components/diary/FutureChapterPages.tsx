@@ -649,7 +649,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         key={`gm-${idx}`}
         className="relative w-[158px] aspect-[160/248] shrink-0 select-none"
       >
-        {/* Crisp Vector Cyber Frame SVG */}
+        {/* Crisp Vector Cyber Frame SVG matching uploaded card design */}
         <svg
           viewBox="0 0 160 248"
           className="pointer-events-none w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.38)]"
@@ -687,8 +687,11 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
             stroke="#1CB5E0"
             strokeWidth="5"
           />
-          {/* Top gold accent bar */}
-          <polygon points="44,2 116,2 108,8 52,8" fill="#F2B830" />
+          {/* Side vertical gold accent lines */}
+          <line x1="2.5" y1="88" x2="2.5" y2="162" stroke="#F2B830" strokeWidth="1.2" />
+          <line x1="157.5" y1="88" x2="157.5" y2="162" stroke="#F2B830" strokeWidth="1.2" />
+          {/* Top gold crown bar */}
+          <polygon points="42,2 118,2 108,8 52,8" fill="#F2B830" />
           {/* Inner gold octagonal border */}
           <polygon
             points="30,14 130,14 146,32 146,216 130,234 30,234 14,216 14,32"
@@ -709,21 +712,30 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           {/* Decorative corner dots */}
           <circle cx="9" cy="10" r="2" fill="#F2B830" />
           <circle cx="151" cy="10" r="2" fill="#F2B830" />
+          <circle cx="9" cy="238" r="2.2" fill="none" stroke="#F2B830" strokeWidth="1" />
+          <circle cx="151" cy="238" r="2.2" fill="none" stroke="#F2B830" strokeWidth="1" />
           <circle cx="72" cy="238" r="1.5" fill="#F2B830" />
           <circle cx="78" cy="238" r="1.5" fill="#F2B830" />
           <circle cx="84" cy="238" r="1.5" fill="#F2B830" />
           <circle cx="90" cy="238" r="1.5" fill="#F2B830" />
         </svg>
 
-        {/* Photo upload slot inside upper window */}
-        <ChapterPhotoButton
-          url={lu.getPhotoUrl(`gaming_photo_0${idx + 1}`)}
-          label={`Gaming photo ${idx + 1}`}
-          onUpload={(f) => lu.uploadPhoto(`gaming_photo_0${idx + 1}`, f)}
-          onRemove={() => lu.removePhoto(`gaming_photo_0${idx + 1}`)}
-          darkBg={false}
-          className="absolute top-[8.5%] left-[12.5%] right-[12.5%] bottom-[24.5%] rounded-[8px]"
-        />
+        {/* Photo upload slot inside upper octagonal window */}
+        <div
+          className="absolute top-[7.7%] left-[11.9%] right-[11.9%] bottom-[24.2%] z-10 overflow-hidden"
+          style={{
+            clipPath: "polygon(11% 0%, 89% 0%, 100% 9%, 100% 100%, 0% 100%, 0% 9%)",
+          }}
+        >
+          <ChapterPhotoButton
+            url={lu.getPhotoUrl(`gaming_photo_0${idx + 1}`)}
+            label={`Gaming photo ${idx + 1}`}
+            onUpload={(f) => lu.uploadPhoto(`gaming_photo_0${idx + 1}`, f)}
+            onRemove={() => lu.removePhoto(`gaming_photo_0${idx + 1}`)}
+            darkBg={false}
+            className="w-full h-full"
+          />
+        </div>
 
         {/* Game title / caption input inside bottom dark tray */}
         <input
@@ -735,7 +747,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           }
           placeholder="Add"
           aria-label={`Gaming label ${idx + 1}`}
-          className="absolute bottom-[8%] left-[14%] right-[14%] h-[12%] text-center text-[11px] font-medium text-white placeholder:text-white/75 placeholder:underline bg-transparent focus:outline-none"
+          className="absolute bottom-[8%] left-[14%] right-[14%] h-[12%] z-20 px-4 text-left text-[12px] font-medium text-white placeholder:text-[#B0B5C0] placeholder:underline bg-transparent focus:outline-none"
         />
       </div>
     );
