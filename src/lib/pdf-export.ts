@@ -1,4 +1,4 @@
-import { toJpeg } from "html-to-image";
+import { getFontEmbedCSS, toJpeg } from "html-to-image";
 import { jsPDF } from "jspdf";
 import {
   DIARY_MODULES,
@@ -77,8 +77,14 @@ export function getPdfExportPlan(
 }
 
 async function fetchAsDataUrl(url: string): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 4000);
   try {
-    const res = await fetch(url, { mode: "cors", credentials: "omit" });
+    const res = await fetch(url, {
+      mode: "cors",
+      credentials: "omit",
+      signal: controller.signal,
+    });
     if (!res.ok) return null;
     const blob = await res.blob();
     return await new Promise<string | null>((resolve) => {
@@ -90,6 +96,24 @@ async function fetchAsDataUrl(url: string): Promise<string | null> {
     });
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function resolveFontEmbedCssSafe(
+  node: HTMLElement
+): Promise<string> {
+  try {
+    const css = await Promise.race([
+      getFontEmbedCSS(node, { preferredFontFormat: "woff2" }),
+      new Promise<string>((resolve) =>
+        window.setTimeout(() => resolve(""), 3000)
+      ),
+    ]);
+    return css;
+  } catch {
+    return "";
   }
 }
 
@@ -103,6 +127,7 @@ export async function prepareImagesAndFontsForExport(
   const imgs = Array.from(rootEl.querySelectorAll("img"));
   await Promise.all(
     imgs.map(async (img) => {
+      img.setAttribute("loading", "eager");
       const src = img.getAttribute("src") ?? "";
       if (!src) return;
 
@@ -246,20 +271,33 @@ export function sanitizeExportDom(rootEl: HTMLElement): OverflowTextEntry[] {
 export async function captureNodeAsJpeg(
   node: HTMLElement,
   width: number,
-  height: number
+  height: number,
+  cachedFontEmbedCss = ""
 ): Promise<string> {
-  return toJpeg(node, {
+  const capturePromise = toJpeg(node, {
     width,
     height,
-    pixelRatio: 2,
-    quality: 0.92,
+    pixelRatio: 1.5,
+    quality: 0.9,
     cacheBust: false,
     skipAutoScale: true,
+    skipFonts: cachedFontEmbedCss.length === 0,
+    fontEmbedCSS: cachedFontEmbedCss || undefined,
     style: {
       margin: "0",
       transform: "none",
+      opacity: "1",
     },
   });
+
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    window.setTimeout(
+      () => reject(new Error("Page capture timed out. Please try again.")),
+      15000
+    );
+  });
+
+  return Promise.race([capturePromise, timeoutPromise]);
 }
 
 export function createPdfDocument(

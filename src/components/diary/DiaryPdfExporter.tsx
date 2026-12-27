@@ -12,6 +12,7 @@ import {
   createPdfDocument,
   getPdfExportPlan,
   prepareImagesAndFontsForExport,
+  resolveFontEmbedCssSafe,
   sanitizeExportDom,
 } from "@/src/lib/pdf-export";
 import { ChillDuckCoverArtwork } from "@/src/components/ui/Artwork";
@@ -85,7 +86,10 @@ export function DiaryPdfExporter({
           label: plan.preparingLabel,
         });
 
-        await flushPendingSaves();
+        await Promise.race([
+          flushPendingSaves(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 4000)),
+        ]);
         if (cancelled) return;
 
         const firstPage = plan.pages[0] ?? 2;
@@ -96,6 +100,7 @@ export function DiaryPdfExporter({
         );
 
         let isFirstPdfPage = true;
+        let cachedFontCss: string | null = null;
 
         for (let i = 0; i < plan.pages.length; i++) {
           if (cancelled) return;
@@ -126,8 +131,18 @@ export function DiaryPdfExporter({
           await prepareImagesAndFontsForExport(node);
           if (cancelled) return;
 
+          if (cachedFontCss === null) {
+            cachedFontCss = await resolveFontEmbedCssSafe(node);
+            if (cancelled) return;
+          }
+
           const overflowEntries = sanitizeExportDom(node);
-          const dataUrl = await captureNodeAsJpeg(node, width, height);
+          const dataUrl = await captureNodeAsJpeg(
+            node,
+            width,
+            height,
+            cachedFontCss
+          );
           if (cancelled) return;
 
           appendImagePageToPdf(pdf, dataUrl, width, height, isFirstPdfPage);
@@ -151,7 +166,8 @@ export function DiaryPdfExporter({
               const contUrl = await captureNodeAsJpeg(
                 contNode,
                 SPREAD_WIDTH,
-                CONTINUATION_HEIGHT
+                CONTINUATION_HEIGHT,
+                cachedFontCss ?? ""
               );
               appendImagePageToPdf(
                 pdf,
@@ -201,8 +217,8 @@ export function DiaryPdfExporter({
   return (
     <div
       aria-hidden="true"
-      className="fixed -left-[99999px] top-0 pointer-events-none select-none overflow-hidden"
-      style={{ zIndex: -1 }}
+      className="fixed left-0 top-0 opacity-0 pointer-events-none select-none overflow-hidden"
+      style={{ zIndex: -50 }}
     >
       {/* Active Book Cover or 2-Page Spread Render Target */}
       <div
