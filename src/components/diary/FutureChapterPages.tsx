@@ -644,149 +644,93 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 36) {
     const labels = lu.getArray("gaming_texts", 5);
-    const renderCyberCard = (idx: number) => (
-      <div
-        key={`gm-${idx}`}
-        className="relative w-[158px] aspect-[160/248] shrink-0 select-none"
-      >
-        {/* Crisp Vector Cyber Frame SVG matching uploaded card design */}
-        <svg
-          viewBox="0 0 160 248"
-          className="pointer-events-none w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.38)]"
-          aria-hidden="true"
-        >
-          {/* Outer dark body */}
-          <polygon
-            points="22,6 138,6 154,24 154,224 138,242 22,242 6,224 6,24"
-            fill="#0B0E17"
-            stroke="#157A9E"
-            strokeWidth="3"
-          />
-          {/* Top & bottom cyan cyber corner brackets */}
-          <polyline
-            points="6,46 6,24 22,6 42,6"
-            fill="none"
-            stroke="#1CB5E0"
-            strokeWidth="5"
-          />
-          <polyline
-            points="118,6 138,6 154,24 154,46"
-            fill="none"
-            stroke="#1CB5E0"
-            strokeWidth="5"
-          />
-          <polyline
-            points="6,202 6,224 22,242 42,242"
-            fill="none"
-            stroke="#1CB5E0"
-            strokeWidth="5"
-          />
-          <polyline
-            points="118,242 138,242 154,224 154,202"
-            fill="none"
-            stroke="#1CB5E0"
-            strokeWidth="5"
-          />
-          {/* Side vertical gold accent lines */}
-          <line x1="2.5" y1="88" x2="2.5" y2="162" stroke="#F2B830" strokeWidth="1.2" />
-          <line x1="157.5" y1="88" x2="157.5" y2="162" stroke="#F2B830" strokeWidth="1.2" />
-          {/* Top gold crown bar */}
-          <polygon points="42,2 118,2 108,8 52,8" fill="#F2B830" />
-          {/* Inner gold octagonal border */}
-          <polygon
-            points="30,14 130,14 146,32 146,216 130,234 30,234 14,216 14,32"
-            fill="none"
-            stroke="#F2B830"
-            strokeWidth="2.2"
-          />
-          {/* Inner photo window backdrop */}
-          <polygon
-            points="32,19 128,19 141,34 141,188 19,188 19,34"
-            fill="#F6F1FA"
-          />
-          {/* Bottom dark label tray */}
-          <polygon
-            points="19,188 141,188 141,214 128,229 32,229 19,214"
-            fill="#07090F"
-          />
-          {/* Decorative corner dots */}
-          <circle cx="9" cy="10" r="2" fill="#F2B830" />
-          <circle cx="151" cy="10" r="2" fill="#F2B830" />
-          <circle cx="9" cy="238" r="2.2" fill="none" stroke="#F2B830" strokeWidth="1" />
-          <circle cx="151" cy="238" r="2.2" fill="none" stroke="#F2B830" strokeWidth="1" />
-          <circle cx="72" cy="238" r="1.5" fill="#F2B830" />
-          <circle cx="78" cy="238" r="1.5" fill="#F2B830" />
-          <circle cx="84" cy="238" r="1.5" fill="#F2B830" />
-          <circle cx="90" cy="238" r="1.5" fill="#F2B830" />
-        </svg>
-
-        {/* Photo upload slot inside upper octagonal window */}
-        <div
-          className="absolute top-[7.7%] left-[11.9%] right-[11.9%] bottom-[24.2%] z-10 overflow-hidden"
-          style={{
-            clipPath: "polygon(11% 0%, 89% 0%, 100% 9%, 100% 100%, 0% 100%, 0% 9%)",
-          }}
-        >
-          <ChapterPhotoButton
-            url={lu.getPhotoUrl(`gaming_photo_0${idx + 1}`)}
-            label={`Gaming photo ${idx + 1}`}
-            onUpload={(f) => lu.uploadPhoto(`gaming_photo_0${idx + 1}`, f)}
-            onRemove={() => lu.removePhoto(`gaming_photo_0${idx + 1}`)}
-            darkBg={false}
-            className="w-full h-full"
-          />
-        </div>
-
-        {/* Game title / caption input inside bottom dark tray */}
-        <input
-          type="text"
-          value={labels[idx]}
-          onFocus={lu.requestAuth}
-          onChange={(e) =>
-            lu.setArrayItem("gaming_texts", 5, idx, e.target.value)
-          }
-          placeholder="Add"
-          aria-label={`Gaming label ${idx + 1}`}
-          className="absolute bottom-[8%] left-[14%] right-[14%] h-[12%] z-20 px-4 text-left text-[12px] font-medium text-white placeholder:text-[#B0B5C0] placeholder:underline bg-transparent focus:outline-none"
-        />
-      </div>
-    );
+    const frameCoords = [
+      { left: 40, top: 162 },
+      { left: 380, top: 162 },
+      { left: 220, top: 272 },
+      { left: 45, top: 460 },
+      { left: 390, top: 460 },
+    ];
 
     return (
       <div
-        className="relative h-full min-h-[780px] p-6 sm:p-7 flex flex-col overflow-hidden bg-[#573377]"
+        className="relative h-full min-h-[780px] overflow-hidden"
         style={{
           backgroundImage: 'url("/assets/little-universe/gaming/gaming-bg.png")',
-          backgroundSize: "200% auto",
-          backgroundPosition: "left bottom",
+          backgroundSize: "200% 100%",
+          backgroundPosition: "left center",
           backgroundRepeat: "no-repeat",
         }}
       >
-        <div className="relative z-10 mb-3">
+        <div className="relative z-10 px-9 pt-7">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/little-universe/stickers/gaming-moments-title-sticker.png"
             alt="GAMING MOMENTS"
-            className="w-[330px] max-w-full h-auto object-contain mb-1.5"
+            className="w-[340px] max-w-full h-auto object-contain mb-1.5"
           />
-          <p className="text-[12px] italic text-white/90">
+          <p className="text-[12.5px] italic text-[#F4D078]">
             Every level-up, win, and little gaming memory deserves a place here.
           </p>
         </div>
 
-        <div className="relative z-10 flex-1 grid grid-cols-3 gap-2 items-center justify-items-center py-2">
-          <div className="flex flex-col gap-6 items-center">
-            {renderCyberCard(0)}
-            {renderCyberCard(3)}
+        {frameCoords.map((pos, idx) => (
+          <div
+            key={`gm-${idx}`}
+            style={{
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              width: "145px",
+              height: "215px",
+            }}
+            className="absolute z-10 select-none"
+          >
+            {/* Exact supplied gaming-frame.png (145 x 215) */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/little-universe/gaming/gaming-frame.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+
+            {/* Clipped octagonal photo upload slot inside upper cream window */}
+            <div
+              className="absolute top-[8.4%] left-[12.4%] right-[12.4%] bottom-[24.2%] z-10 overflow-hidden"
+              style={{
+                clipPath:
+                  "polygon(11% 0%, 89% 0%, 100% 9%, 100% 100%, 0% 100%, 0% 9%)",
+              }}
+            >
+              <ChapterPhotoButton
+                url={lu.getPhotoUrl(`gaming_photo_0${idx + 1}`)}
+                label={`Gaming photo ${idx + 1}`}
+                onUpload={(f) => lu.uploadPhoto(`gaming_photo_0${idx + 1}`, f)}
+                onRemove={() => lu.removePhoto(`gaming_photo_0${idx + 1}`)}
+                transparentEmpty
+                darkBg={false}
+                className="w-full h-full"
+              />
+            </div>
+
+            {/* Editable label input inside the black bottom tray */}
+            <input
+              type="text"
+              value={labels[idx]}
+              onFocus={lu.requestAuth}
+              onChange={(e) =>
+                lu.setArrayItem("gaming_texts", 5, idx, e.target.value)
+              }
+              placeholder=""
+              aria-label={`Gaming label ${idx + 1}`}
+              className={`absolute bottom-[8.4%] left-[14%] right-[14%] h-[11.5%] z-20 px-3 text-left text-[11px] font-medium text-white rounded focus:outline-none ${
+                labels[idx]
+                  ? "bg-[#06080D]"
+                  : "bg-transparent focus:bg-[#06080D]"
+              }`}
+            />
           </div>
-          <div className="flex flex-col justify-center items-center">
-            {renderCyberCard(2)}
-          </div>
-          <div className="flex flex-col gap-6 items-center">
-            {renderCyberCard(1)}
-            {renderCyberCard(4)}
-          </div>
-        </div>
+        ))}
       </div>
     );
   }
@@ -1350,15 +1294,23 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   if (page === 36) {
     return (
       <div
-        className="relative h-full min-h-[780px] p-6 sm:p-7 flex flex-col overflow-hidden bg-[#573377]"
+        className="relative h-full min-h-[780px] overflow-hidden"
         style={{
           backgroundImage: 'url("/assets/little-universe/gaming/gaming-bg.png")',
-          backgroundSize: "200% auto",
-          backgroundPosition: "right bottom",
+          backgroundSize: "200% 100%",
+          backgroundPosition: "right center",
           backgroundRepeat: "no-repeat",
         }}
       >
-        <div className="relative z-20 rounded-[28px] bg-[#FAF3E6] border-[2px] border-[#25231F] p-5 shadow-md flex items-start gap-3 h-[415px]">
+        <div
+          style={{
+            left: "36px",
+            top: "40px",
+            width: "490px",
+            height: "429px",
+          }}
+          className="absolute z-20 rounded-[26px] bg-[#FAF3E6] border-[1.5px] border-[#25231F] p-5 shadow-md flex items-start gap-3"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/little-universe/gaming/joystick.png"
@@ -1372,13 +1324,13 @@ export function FutureChapterRightPage({ page }: { page: number }) {
             onChange={(e) => lu.setText("gaming_page_2_text_01", e.target.value)}
             placeholder="Share your game story here..."
             aria-label="Gaming Moments story"
-            className="w-full h-full bg-transparent text-[14px] leading-6 text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none resize-none pr-14 pb-12"
+            className="w-full h-full bg-transparent text-[14px] leading-6 text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none resize-none pr-16 pb-14"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/little-universe/gaming/paws-cat.png"
             alt="Paws for a moment"
-            className="pointer-events-none select-none absolute bottom-1 right-4 w-16 h-auto object-contain"
+            className="pointer-events-none select-none absolute bottom-1.5 right-4 w-16 h-auto object-contain"
           />
         </div>
       </div>
