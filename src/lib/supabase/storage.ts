@@ -3,7 +3,76 @@ import { resizeImageFileToJpegBlob } from "@/src/lib/image-resize";
 import type { MediaAssetRow, MediaCategory } from "@/src/types/database";
 
 export const DIARY_MEDIA_BUCKET = "diary-media";
+export const FREE_STORAGE_QUOTA_BYTES = 100 * 1024 * 1024; // 100 MB
 const SIGNED_URL_TTL_SECONDS = 3600;
+
+export interface StorageUsageInfo {
+  usedBytes: number;
+  quotaBytes: number;
+  subscriptionTier: string;
+}
+
+export class StorageQuotaExceededError extends Error {
+  usedBytes: number;
+  quotaBytes: number;
+  incomingBytes: number;
+
+  constructor(usedBytes: number, quotaBytes: number, incomingBytes: number) {
+    const quotaMb = Math.round(quotaBytes / (1024 * 1024));
+    super(
+      `You have reached your ${quotaMb} MB storage limit. Upgrade your subscription to upload more photos.`
+    );
+    this.name = "StorageQuotaExceededError";
+    this.usedBytes = usedBytes;
+    this.quotaBytes = quotaBytes;
+    this.incomingBytes = incomingBytes;
+  }
+}
+
+export async function getUserStorageUsage(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<StorageUsageInfo> {
+  let quotaBytes = FREE_STORAGE_QUOTA_BYTES;
+  let subscriptionTier = "free";
+
+  const { data: profileData, error: profileError } = await supabase
+    .from("profiles")
+    .select("storage_quota_bytes, subscription_tier")
+    .eq("id", userId)
+    .maybeSingle<{
+      storage_quota_bytes?: number | null;
+      subscription_tier?: string | null;
+    }>();
+
+  if (!profileError && profileData) {
+    if (
+      typeof profileData.storage_quota_bytes === "number" &&
+      profileData.storage_quota_bytes > 0
+    ) {
+      quotaBytes = profileData.storage_quota_bytes;
+    }
+    if (profileData.subscription_tier) {
+      subscriptionTier = profileData.subscription_tier;
+    }
+  }
+
+  const { data: assetRows, error: assetsError } = await supabase
+    .from("media_assets")
+    .select("byte_size")
+    .eq("user_id", userId);
+
+  if (assetsError) {
+    throw new Error(`Failed to check storage usage: ${assetsError.message}`);
+  }
+
+  const usedBytes = (assetRows ?? []).reduce(
+    (sum, row) => sum + (typeof row.byte_size === "number" ? row.byte_size : 0),
+    0
+  );
+
+  return { usedBytes, quotaBytes, subscriptionTier };
+}
 
 export function buildDiaryMediaPath(
   userId: string,
@@ -31,6 +100,16 @@ export async function uploadPrivateDiaryImage(params: {
 }> {
   const { supabase, userId, bookId, category, file } = params;
   const resized = await resizeImageFileToJpegBlob(file);
+
+  const usage = await getUserStorageUsage(supabase, userId);
+  if (usage.usedBytes + resized.byteSize > usage.quotaBytes) {
+    throw new StorageQuotaExceededError(
+      usage.usedBytes,
+      usage.quotaBytes,
+      resized.byteSize
+    );
+  }
+
   const mediaId = crypto.randomUUID();
   const storagePath = buildDiaryMediaPath(userId, category, mediaId);
 

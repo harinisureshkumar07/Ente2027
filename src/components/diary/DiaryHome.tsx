@@ -32,6 +32,8 @@ export function DiaryHome() {
     retryFailedSaves,
     guestAuthPromptPage,
     dismissGuestAuth,
+    storageLimitPrompt,
+    dismissStorageLimitPrompt,
     saveError,
     clearSaveError,
   } = useDiary();
@@ -456,6 +458,67 @@ export function DiaryHome() {
                 >
                   Keep browsing as guest
                 </button>
+              </div>
+            </SingleSpiralNotebook>
+          </div>
+        </div>
+      )}
+
+      {storageLimitPrompt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4 sm:p-6 no-print"
+          onClick={dismissStorageLimitPrompt}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="relative w-full max-w-[430px] pl-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <SingleSpiralNotebook compact ringsCount={11}>
+              <button
+                type="button"
+                onClick={dismissStorageLimitPrompt}
+                aria-label="Close dialog"
+                className="absolute right-5 top-4 w-8 h-8 rounded-full text-[#682412] hover:bg-[#682412]/10 flex items-center justify-center text-[20px] font-semibold cursor-pointer"
+              >
+                ×
+              </button>
+
+              <div className="flex flex-col items-center text-center py-4">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#B95023] uppercase">
+                  100 MB Storage Limit Reached
+                </p>
+                <h2 className="font-aladin text-[32px] leading-tight text-[#682412] mt-1">
+                  Upgrade Your Storage
+                </h2>
+                <p className="text-[13px] text-[#3B462E] mt-2 max-w-[320px] leading-5">
+                  You have used{" "}
+                  <strong>
+                    {(storageLimitPrompt.usedBytes / (1024 * 1024)).toFixed(2)} MB
+                  </strong>{" "}
+                  of your{" "}
+                  <strong>
+                    {Math.round(storageLimitPrompt.quotaBytes / (1024 * 1024))} MB
+                  </strong>{" "}
+                  free storage. Upgrade your subscription or remove existing
+                  photos to upload more memories.
+                </p>
+
+                <div className="flex flex-col gap-2.5 w-full mt-6">
+                  <Link href="/subscription" className="block">
+                    <EnteButton type="button" variant="primary" fullWidth>
+                      View Subscription Plans
+                    </EnteButton>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={dismissStorageLimitPrompt}
+                    className="mt-1 text-[13px] font-semibold text-[#682412] underline underline-offset-2 hover:text-[#B95023] cursor-pointer"
+                  >
+                    Maybe later
+                  </button>
+                </div>
               </div>
             </SingleSpiralNotebook>
           </div>

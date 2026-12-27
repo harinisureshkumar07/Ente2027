@@ -27,6 +27,12 @@ import {
   saveSlotText,
   updateProfileText,
 } from "@/src/lib/supabase/diary-api";
+import {
+  FREE_STORAGE_QUOTA_BYTES,
+  getUserStorageUsage,
+  StorageQuotaExceededError,
+  type StorageUsageInfo,
+} from "@/src/lib/supabase/storage";
 import type {
   ChapterSectionKey,
   DiaryChapterEntryRow,
@@ -238,6 +244,10 @@ interface DiaryContextValue {
   guestAuthPromptPage: number | null;
   requestGuestAuth: (page: number) => void;
   dismissGuestAuth: () => void;
+  storageUsage: StorageUsageInfo;
+  storageLimitPrompt: { usedBytes: number; quotaBytes: number } | null;
+  dismissStorageLimitPrompt: () => void;
+  refreshStorageUsage: () => Promise<void>;
   setCurrentPage: (page: number) => void;
   updatePages: (updater: (prev: DiaryPagesData) => DiaryPagesData) => void;
   updateMonth: (monthIndex: number, patch: Partial<MonthMemory>) => void;
@@ -482,6 +492,70 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [guestAuthPromptPage, setGuestAuthPromptPage] = useState<number | null>(null);
+  const [storageUsage, setStorageUsage] = useState<StorageUsageInfo>({
+    usedBytes: 0,
+    quotaBytes: FREE_STORAGE_QUOTA_BYTES,
+    subscriptionTier: "free",
+  });
+  const [storageLimitPrompt, setStorageLimitPrompt] = useState<{
+    usedBytes: number;
+    quotaBytes: number;
+  } | null>(null);
+
+  const dismissStorageLimitPrompt = useCallback(() => {
+    setStorageLimitPrompt(null);
+  }, []);
+
+  const refreshStorageUsageForUser = useCallback(
+    async (targetUserId: string | null) => {
+      if (!targetUserId) {
+        setStorageUsage({
+          usedBytes: 0,
+          quotaBytes: FREE_STORAGE_QUOTA_BYTES,
+          subscriptionTier: "free",
+        });
+        return;
+      }
+      try {
+        const usage = await getUserStorageUsage(supabase, targetUserId);
+        setStorageUsage(usage);
+      } catch {
+        // non-blocking
+      }
+    },
+    [supabase]
+  );
+
+  const refreshStorageUsage = useCallback(async () => {
+    await refreshStorageUsageForUser(user.id);
+  }, [refreshStorageUsageForUser, user.id]);
+
+  const handleUploadError = useCallback(
+    (err: unknown, fallbackMsg: string): string => {
+      if (err instanceof StorageQuotaExceededError) {
+        setStorageUsage((prev) => ({
+          ...prev,
+          usedBytes: err.usedBytes,
+          quotaBytes: err.quotaBytes,
+        }));
+        setStorageLimitPrompt({
+          usedBytes: err.usedBytes,
+          quotaBytes: err.quotaBytes,
+        });
+        return err.message;
+      }
+      const msg = err instanceof Error ? err.message : fallbackMsg;
+      if (msg.includes("STORAGE_QUOTA_EXCEEDED")) {
+        setStorageLimitPrompt({
+          usedBytes: storageUsage.usedBytes,
+          quotaBytes: storageUsage.quotaBytes,
+        });
+        return "You have reached your 100 MB free storage limit. Upgrade your subscription to upload more photos.";
+      }
+      return msg;
+    },
+    [storageUsage.quotaBytes, storageUsage.usedBytes]
+  );
 
   const pagesRef = useRef(pages);
   useEffect(() => {
@@ -558,6 +632,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       }
       setPages(mapped);
       setSaveError(null);
+      void refreshStorageUsageForUser(authUser.id);
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : "Unable to load your diary."
@@ -565,7 +640,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsSyncing(false);
     }
-  }, [supabase]);
+  }, [supabase, refreshStorageUsageForUser]);
 
   useEffect(() => {
     // Restore harmless UI page preference asynchronously (never user/diary data)
@@ -830,15 +905,15 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           ),
         }));
         setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
         return { ok: true };
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to upload photo.";
+        const msg = handleUploadError(err, "Failed to upload photo.");
         setSaveError(msg);
         return { ok: false, error: msg };
       }
     },
-    [authStatus, user.id, bookId, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
   );
 
   const clearPolaroidImage = useCallback(
@@ -966,15 +1041,15 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           ),
         }));
         setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
         return { ok: true };
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to upload photo.";
+        const msg = handleUploadError(err, "Failed to upload photo.");
         setSaveError(msg);
         return { ok: false, error: msg };
       }
     },
-    [authStatus, user.id, bookId, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
   );
 
   const clearDreamImage = useCallback(
@@ -1172,15 +1247,15 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           };
         });
         setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
         return { ok: true };
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to upload photo.";
+        const msg = handleUploadError(err, "Failed to upload photo.");
         setSaveError(msg);
         return { ok: false, error: msg };
       }
     },
-    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
   );
 
   const clearMonthPhoto = useCallback(
@@ -1336,15 +1411,15 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           },
         }));
         setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
         return { ok: true };
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to upload photo.";
+        const msg = handleUploadError(err, "Failed to upload photo.");
         setSaveError(msg);
         return { ok: false, error: msg };
       }
     },
-    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
   );
 
   const clearChapterPhoto = useCallback(
@@ -1436,16 +1511,16 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
           avatarMediaId: uploaded.asset.id,
           avatarStoragePath: uploaded.asset.storage_path,
         }));
+        void refreshStorageUsageForUser(user.id);
         return { ok: true };
       } catch (err) {
         return {
           ok: false,
-          error:
-            err instanceof Error ? err.message : "Failed to upload avatar.",
+          error: handleUploadError(err, "Failed to upload avatar."),
         };
       }
     },
-    [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, bookId, supabase]
+    [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, bookId, supabase, handleUploadError, refreshStorageUsageForUser]
   );
 
   const clearAvatar = useCallback(async (): Promise<AuthResult> => {
@@ -1596,6 +1671,12 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     setPages(createDefaultPages());
     setSaveStatus("idle");
     setSaveError(null);
+    setStorageLimitPrompt(null);
+    setStorageUsage({
+      usedBytes: 0,
+      quotaBytes: FREE_STORAGE_QUOTA_BYTES,
+      subscriptionTier: "free",
+    });
   }, [supabase, flushPendingSaves]);
 
   const changePassword = useCallback(
@@ -1700,6 +1781,10 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         guestAuthPromptPage,
         requestGuestAuth,
         dismissGuestAuth,
+        storageUsage,
+        storageLimitPrompt,
+        dismissStorageLimitPrompt,
+        refreshStorageUsage,
         setCurrentPage,
         updatePages,
         updateMonth,

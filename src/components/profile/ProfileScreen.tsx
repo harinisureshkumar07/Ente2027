@@ -36,6 +36,7 @@ export function ProfileScreen() {
     clearAvatar,
     logout,
     completedPagesCount,
+    storageUsage,
   } = useDiary();
   const supabase = useMemo(() => createClient(), []);
   const [activeModal, setActiveModal] = useState<ProfileModalType>(() => {
@@ -382,6 +383,53 @@ export function ProfileScreen() {
               <span>✦ Vintage Era</span>
               <span>✦ Private Vault</span>
             </div>
+          </div>
+        </section>
+
+        {/* Cloud Storage Quota Card */}
+        <section className="mt-8">
+          <div className="rounded-[20px] bg-white border border-[#682412] shadow-[0_4px_0_#682412] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <p className="text-[12px] font-bold tracking-[2.16px] text-[#B95023] uppercase">
+                  CLOUD STORAGE
+                </p>
+                <span className="rounded-full bg-[#DF9E34]/25 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#682412]">
+                  {storageUsage.subscriptionTier}
+                </span>
+              </div>
+              <p className="text-[18px] font-semibold text-[#2B251F] mt-1">
+                {(storageUsage.usedBytes / (1024 * 1024)).toFixed(2)} MB{" "}
+                <span className="text-[14px] font-normal text-[#6B665C]">
+                  / {Math.round(storageUsage.quotaBytes / (1024 * 1024))} MB used
+                </span>
+              </p>
+              <div className="mt-2 h-2 w-full max-w-[340px] rounded-full bg-[#EFE5D2] overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    storageUsage.usedBytes / Math.max(1, storageUsage.quotaBytes) >= 0.9
+                      ? "bg-[#B93822]"
+                      : "bg-[#3B462E]"
+                  }`}
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (storageUsage.usedBytes /
+                          Math.max(1, storageUsage.quotaBytes)) *
+                          100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <Link href="/subscription" className="shrink-0">
+              <EnteButton type="button" variant="primary">
+                Upgrade Storage
+              </EnteButton>
+            </Link>
           </div>
         </section>
 
