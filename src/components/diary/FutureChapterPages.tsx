@@ -175,6 +175,49 @@ function ChapterPhotoButton({
   );
 }
 
+function FeatherWritingOverlay({
+  prompt,
+  value,
+  onChange,
+  onFocus,
+  paperBgClass = "bg-[#FAF6E8]",
+  positionClass,
+}: {
+  prompt: string;
+  value: string;
+  onChange: (val: string) => void;
+  onFocus?: () => void;
+  paperBgClass?: string;
+  positionClass: string;
+}) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  return (
+    <div
+      onClick={() => textareaRef.current?.focus()}
+      className={`absolute ${positionClass} ${paperBgClass} flex items-start gap-2.5 p-2 cursor-text`}
+    >
+      <Image
+        src="/assets/ente/writing_area_leaf_icon.png"
+        alt=""
+        width={24}
+        height={30}
+        aria-hidden="true"
+        className="w-5 h-auto shrink-0 mt-0.5 select-none pointer-events-none"
+      />
+      <textarea
+        ref={textareaRef}
+        value={value}
+        onFocus={onFocus}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={prompt}
+        aria-label={prompt}
+        className="w-full h-full bg-transparent text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#6B665C] placeholder:underline placeholder:underline-offset-4 focus:outline-none resize-none"
+      />
+    </div>
+  );
+}
+
 function WritingCard({
   prompt,
   value,
@@ -294,7 +337,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-things-title-page.png"
           alt="My Unfiltered Things"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
       </div>
     );
@@ -325,7 +368,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/always-on-my-mind-prompt-page.png"
           alt="Always on repeat"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
         {words.map((w, i) => (
           <input
@@ -370,15 +413,14 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/what-if-people-writing-page.png"
           alt="What If Apdi Aagiduchuna?"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
-        <textarea
+        <FeatherWritingOverlay
+          prompt="Drop your worst fears here..."
           value={um.getText("worst_fears")}
           onFocus={um.requestAuth}
-          onChange={(e) => um.setText("worst_fears", e.target.value)}
-          placeholder="Drop your worst fears here..."
-          aria-label="What If Apdi Aagiduchuna?"
-          className="absolute top-[18.5%] left-[14%] w-[70%] h-[62%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          onChange={(v) => um.setText("worst_fears", v)}
+          positionClass="top-[16.5%] left-[13%] w-[72%] h-[64%]"
         />
       </div>
     );
@@ -391,15 +433,15 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-burgundy-writing-page.png"
           alt="Delulu Is The Solulu - My Delulu Diary"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
-        <textarea
+        <FeatherWritingOverlay
+          prompt="Drop here..."
           value={um.getText("delulu_left")}
           onFocus={um.requestAuth}
-          onChange={(e) => um.setText("delulu_left", e.target.value)}
-          placeholder="Drop here..."
-          aria-label="My Delulu Diary"
-          className="absolute top-[30.5%] left-[18%] w-[65%] h-[60%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          onChange={(v) => um.setText("delulu_left", v)}
+          paperBgClass="bg-[#F4EBD7]"
+          positionClass="top-[28%] left-[21%] w-[62%] h-[62%]"
         />
       </div>
     );
@@ -719,15 +761,14 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-things-writing-page.png"
           alt="Solla Nenachum"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
-        <textarea
+        <FeatherWritingOverlay
+          prompt="Type here..."
           value={um.getText("solla_nenachum")}
           onFocus={um.requestAuth}
-          onChange={(e) => um.setText("solla_nenachum", e.target.value)}
-          placeholder="Type here..."
-          aria-label="Solla Nenachum"
-          className="absolute top-[19.5%] left-[13%] w-[67%] h-[61.5%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          onChange={(v) => um.setText("solla_nenachum", v)}
+          positionClass="top-[17.5%] left-[13%] w-[67%] h-[64%]"
         />
       </div>
     );
@@ -740,15 +781,14 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/things-that-give-me-tension-writing-page.png"
           alt="Things that give me tension"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
-        <textarea
+        <FeatherWritingOverlay
+          prompt="- Enna tension? Spill it here..."
           value={um.getText("tension_notes")}
           onFocus={um.requestAuth}
-          onChange={(e) => um.setText("tension_notes", e.target.value)}
-          placeholder="- Enna tension? Spill it here..."
-          aria-label="Things that give me tension"
-          className="absolute top-[19.5%] left-[13%] w-[70%] h-[60%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          onChange={(v) => um.setText("tension_notes", v)}
+          positionClass="top-[17.5%] left-[13%] w-[70%] h-[62%]"
         />
       </div>
     );
@@ -770,7 +810,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/2-am-thoughts-speech-bubble-page.png"
           alt="2 AM Thoughts"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
         {thoughts.map((t, idx) => (
           <textarea
@@ -796,15 +836,15 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-paper-writing-page.png"
           alt="Delulu continuation"
-          className="w-full h-full object-cover select-none pointer-events-none"
+          className="w-full h-full object-fill select-none pointer-events-none"
         />
-        <textarea
+        <FeatherWritingOverlay
+          prompt="More delulu dreams..."
           value={um.getText("delulu_right")}
           onFocus={um.requestAuth}
-          onChange={(e) => um.setText("delulu_right", e.target.value)}
-          placeholder="More delulu dreams..."
-          aria-label="My Delulu Diary continuation"
-          className="absolute top-[10%] left-[16%] w-[72%] h-[70%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          onChange={(v) => um.setText("delulu_right", v)}
+          paperBgClass="bg-[#F4EBD7]"
+          positionClass="top-[10%] left-[16%] w-[72%] h-[70%]"
         />
       </div>
     );
