@@ -40,7 +40,7 @@ export function getSpreadLeafSurface(p: number, side: "left" | "right"): string 
     33: "bg-[#13294B]",
     34: "bg-[#38422C]",
     35: "bg-[#642614]",
-    36: "bg-[#5F228A]",
+    36: "bg-[#291746]",
     37: "bg-[#965529]",
     38: side === "left" ? "bg-[#7892B5]" : "bg-[#1F355E]",
     39: "bg-[#642614]",
