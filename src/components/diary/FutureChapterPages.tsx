@@ -97,7 +97,11 @@ function useChapterHelpers(
 
   return {
     isAuthenticated,
-    requestAuth: () => requestGuestAuth(pageNumber),
+    requestAuth: () => {
+      if (!isAuthenticated) {
+        requestGuestAuth(pageNumber);
+      }
+    },
     getText,
     getArray,
     setText,
