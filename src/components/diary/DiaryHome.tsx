@@ -74,7 +74,11 @@ export function DiaryHome() {
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      if (prefersReducedMotion) {
+      if (
+        prefersReducedMotion ||
+        clamped === TOTAL_ACTIVE_PAGES ||
+        currentPage === TOTAL_ACTIVE_PAGES
+      ) {
         setCurrentPage(clamped);
         return;
       }
@@ -174,8 +178,8 @@ export function DiaryHome() {
         </div>
       </section>
 
-      {/* Sticky Olive 5-Module Navigation Pill Bar */}
-      <div className="sticky top-3 z-30 -mt-7 px-4 flex justify-center no-print">
+      {/* Olive 5-Module Navigation Pill Bar (top of page only) */}
+      <div className="relative z-30 -mt-7 px-4 flex justify-center no-print">
         <nav
           aria-label="Diary chapters"
           className="inline-flex flex-wrap items-center justify-center gap-1 sm:gap-2 rounded-[22px] bg-[#5A5B2A] px-2.5 py-2 shadow-[0_8px_22px_rgba(60,70,46,0.2)] max-w-[1120px]"

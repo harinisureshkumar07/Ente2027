@@ -45,15 +45,6 @@ export function TopNav({ activeTab, variant = "mustard" }: TopNavProps) {
         </Link>
 
         <Link
-          href="/subscription"
-          className={`inline-flex items-center justify-center px-4 h-9 rounded-[14px] text-[15px] sm:text-[16px] font-medium transition-colors ${
-            activeTab === "subscription" ? activePillClass : inactiveText
-          }`}
-        >
-          Plans
-        </Link>
-
-        <Link
           href="/profile"
           className={`inline-flex items-center gap-1.5 px-4 h-9 rounded-[14px] text-[15px] sm:text-[16px] font-medium transition-colors ${
             activeTab === "profile" ? activePillClass : inactiveText
