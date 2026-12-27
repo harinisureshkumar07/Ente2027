@@ -16,6 +16,7 @@ import {
   SpreadLeftPage,
   SpreadRightPage,
 } from "./DiaryPages";
+import { PageFortyTwoClosingCover } from "./FutureChapterPages";
 
 export type FlipTransition = {
   kind: "open-cover" | "close-cover" | "flip-next" | "flip-prev";
@@ -169,6 +170,33 @@ export function BookFlipStage({
                   onClick={c.onClick}
                   style={c.curlStyle}
                   className={`hidden lg:block absolute ${c.posClass} z-30 w-14 h-14 opacity-0 hover:opacity-90 transition-opacity duration-200 cursor-pointer focus-visible:opacity-90 focus-visible:outline-none`}
+                />
+              ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (currentPage === TOTAL_ACTIVE_PAGES) {
+      return (
+        <div
+          className="book-stage"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+        >
+          <div className="relative w-full max-w-[590px] mx-auto">
+            <PageFortyTwoClosingCover />
+            {cornerHotspots
+              .filter((c) => c.show && c.key.endsWith("left"))
+              .map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-label={c.label}
+                  title={c.label}
+                  onClick={c.onClick}
+                  style={c.curlStyle}
+                  className={`hidden lg:block absolute ${c.posClass} z-30 w-14 h-14 opacity-25 hover:opacity-100 transition-opacity duration-200 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none`}
                 />
               ))}
           </div>

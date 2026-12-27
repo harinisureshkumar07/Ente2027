@@ -234,40 +234,6 @@ function FeatherPaperPanel({
   );
 }
 
-function WritingCard({
-  prompt,
-  value,
-  onChange,
-  onFocus,
-  placeholder,
-  className = "",
-}: {
-  prompt: string;
-  value: string;
-  onChange: (val: string) => void;
-  onFocus?: () => void;
-  placeholder?: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`relative flex-1 rounded-[24px] bg-[#FAF3E6] border-2 border-[#CBBBA0] p-5 sm:p-6 shadow-md flex flex-col ${className}`}
-    >
-      <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#1E1A17] mb-2">
-        <span aria-hidden="true">✒️</span>
-        <span className="underline underline-offset-2">{prompt}</span>
-      </div>
-      <textarea
-        value={value}
-        onFocus={onFocus}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder ?? prompt}
-        className="w-full flex-1 bg-transparent text-[14.5px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A]/70 focus:outline-none resize-none"
-      />
-    </div>
-  );
-}
-
 function StarPhotoPillRow({
   textValue,
   photoUrl,
@@ -762,12 +728,12 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 38) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#7892B5] flex flex-col items-center justify-center overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#7892B5] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/year-lived/page_artwork/the-year-i-lived-section-title.png"
           alt="The Year I Lived"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
       </div>
     );
@@ -775,22 +741,23 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 39) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#642614] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#642711] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
           அட - Idhuvum kathukiten !!
         </h3>
-        <WritingCard
+        <FeatherPaperPanel
           prompt="Enna kathukitta..."
-          value={yl.getText("lessons_learned")}
+          value={yl.getText("idhuvum_kathukiten_content")}
           onFocus={yl.requestAuth}
-          onChange={(v) => yl.setText("lessons_learned", v)}
+          onChange={(v) => yl.setText("idhuvum_kathukiten_content", v)}
+          borderClass="border-[#9B6B56]"
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/year-lived/stickers/naangu-dhaan-villain-character-sticker.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 w-28 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-28 h-auto object-contain z-20"
         />
       </div>
     );
@@ -798,9 +765,16 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 40) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-5 sm:p-6 flex flex-col justify-between overflow-hidden">
-        <div>
-          <h3 className="font-aladin text-[26px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-5 sm:p-6 flex flex-col justify-between overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/decorations/gold-sparkle-pair-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-3 right-0 w-20 h-auto object-contain opacity-80"
+        />
+        <div className="relative z-10">
+          <h3 className="font-aladin text-[26px] text-[#FFF5E3] mb-3">
             People who made my year
           </h3>
           <div className="grid grid-cols-3 gap-3 mb-4">
@@ -812,10 +786,10 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
                 }`}
               >
                 <ChapterPhotoButton
-                  url={yl.getPhotoUrl(`people_${idx}`)}
-                  label={`Person ${idx + 1}`}
-                  onUpload={(f) => yl.uploadPhoto(`people_${idx}`, f)}
-                  onRemove={() => yl.removePhoto(`people_${idx}`)}
+                  url={yl.getPhotoUrl(`people_photo_0${idx + 1}`)}
+                  label={`Special person ${idx + 1}`}
+                  onUpload={(f) => yl.uploadPhoto(`people_photo_0${idx + 1}`, f)}
+                  onRemove={() => yl.removePhoto(`people_photo_0${idx + 1}`)}
                   className="w-full aspect-[4/5]"
                 />
               </div>
@@ -823,17 +797,24 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col">
-          <p className="text-[20px] italic text-[#E1A336] font-semibold mb-2">
+        <div className="flex-1 flex flex-col relative z-10">
+          <p className="text-[20px] italic text-[#E8AD35] font-semibold mb-2">
             En-nenjil kudiyirukkum !!!
           </p>
-          <WritingCard
+          <FeatherPaperPanel
             prompt="Yaaru adhu?"
-            value={yl.getText("people_note")}
+            value={yl.getText("people_who_made_my_year_content")}
             onFocus={yl.requestAuth}
-            onChange={(v) => yl.setText("people_note", v)}
+            onChange={(v) => yl.setText("people_who_made_my_year_content", v)}
           />
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/stickers/self-reflection-character-sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-28 h-auto object-contain z-20"
+        />
       </div>
     );
   }
@@ -841,15 +822,22 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
   if (page === 41) {
     const unexpected = yl.getArray("unexpected_things", 5);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#A74423] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#A84622] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/decorations/olive-leaf-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-28 h-auto object-contain opacity-60"
+        />
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
           Things I didn&apos;t expect
         </h3>
         <div className="flex flex-col gap-3 flex-1 justify-center z-10">
           {unexpected.map((val, idx) => (
             <div
               key={`unexp-${idx}`}
-              className={`w-[78%] rounded-[16px] bg-white border-2 border-[#1E1A17] px-4 py-2.5 shadow-md ${
+              className={`relative w-[76%] rounded-[16px] bg-white border-2 border-[#25231F] px-4 py-2.5 shadow-md ${
                 idx % 2 === 1 ? "self-end" : "self-start"
               }`}
             >
@@ -861,7 +849,12 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
                   yl.setArrayItem("unexpected_things", 5, idx, e.target.value)
                 }
                 placeholder="Ennachu?"
-                className="w-full bg-transparent text-[13px] text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none"
+                aria-label={`Unexpected thing ${idx + 1}`}
+                className="w-full bg-transparent text-[13px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-2.5 left-5 w-4 h-4 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
               />
             </div>
           ))}
@@ -871,25 +864,24 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           src="/assets/year-lived/stickers/friends-hugging-character-sticker.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-1 w-40 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-0 right-1 w-40 h-auto object-contain z-20"
         />
       </div>
     );
   }
 
-  // Page 42 Left: Closing Seal
+  return <PageFortyTwoClosingCover />;
+}
+
+export function PageFortyTwoClosingCover() {
   return (
-    <div className="relative h-full min-h-[780px] bg-[#5E2813] p-7 flex flex-col items-center justify-center text-center overflow-hidden">
-      <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#E1A336]">
-        2027 MEMORY JOURNAL
-      </p>
-      <h3 className="font-aladin text-[42px] text-[#FAF3E6] mt-2 leading-tight">
-        The Year I Lived
-      </h3>
-      <p className="text-[14px] text-[#FAF3E6]/80 mt-3 max-w-[300px] leading-6">
-        Every laugh, every lesson, every late-night thought — sealed in your
-        2027 digital diary.
-      </p>
+    <div className="relative w-full max-w-[590px] aspect-[590/780] mx-auto rounded-[20px] overflow-hidden shadow-[0_26px_64px_rgba(40,26,15,0.34)] bg-[#5E2813]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/year-lived/page_artwork/year-highlight-character-page.png"
+        alt="Scratch your watches, wear your dresses, drive your car, live your life"
+        className="w-full h-full object-cover select-none pointer-events-none"
+      />
     </div>
   );
 }
@@ -1286,34 +1278,49 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 38) {
-    const victoryDates = yl.getArray("victory_dates", 3);
+    const victoryDates = yl.getArray("little_victories_dates", 3);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#1F355E] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#17385F] p-5 sm:p-6 flex flex-col overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/decorations/year-highlight-celebration-title.png"
+          alt="Varalaru Mukkiyam Amaichare"
+          className="pointer-events-none select-none absolute top-2 right-2 w-24 h-auto object-contain z-20"
+        />
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
           Little Victories
         </h3>
-        <div className="grid grid-cols-12 gap-3 flex-1">
+        <div className="grid grid-cols-12 gap-3 flex-1 relative z-10">
           <div className="col-span-8 flex flex-col">
-            <WritingCard
+            <FeatherPaperPanel
               prompt="Type here..."
-              value={yl.getText("little_victories")}
+              value={yl.getText("little_victories_content")}
               onFocus={yl.requestAuth}
-              onChange={(v) => yl.setText("little_victories", v)}
+              onChange={(v) => yl.setText("little_victories_content", v)}
+              borderClass="border-[#6F9BC2]"
             />
           </div>
-          <div className="col-span-4 flex flex-col justify-between gap-2.5">
+          <div className="col-span-4 flex flex-col justify-between gap-2.5 pt-8">
             {[0, 1, 2].map((idx) => (
               <div
                 key={`vic-${idx}`}
-                className={`bg-white p-1.5 pb-2 rounded-[2px] shadow-md ${
+                className={`relative bg-white p-1.5 pb-2 rounded-[2px] shadow-md ${
                   idx % 2 === 0 ? "-rotate-3" : "rotate-3"
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 w-3 h-3 rounded-full bg-gradient-to-br from-[#F24B3B] to-[#8F150C] border border-[#4D0B06]"
+                />
                 <ChapterPhotoButton
-                  url={yl.getPhotoUrl(`victories_${idx}`)}
-                  label={`Victory ${idx + 1}`}
-                  onUpload={(f) => yl.uploadPhoto(`victories_${idx}`, f)}
-                  onRemove={() => yl.removePhoto(`victories_${idx}`)}
+                  url={yl.getPhotoUrl(`little_victories_photo_0${idx + 1}`)}
+                  label={`Little Victory photo ${idx + 1}`}
+                  onUpload={(f) =>
+                    yl.uploadPhoto(`little_victories_photo_0${idx + 1}`, f)
+                  }
+                  onRemove={() =>
+                    yl.removePhoto(`little_victories_photo_0${idx + 1}`)
+                  }
                   className="w-full aspect-square"
                 />
                 <input
@@ -1321,10 +1328,16 @@ export function FutureChapterRightPage({ page }: { page: number }) {
                   value={victoryDates[idx]}
                   onFocus={yl.requestAuth}
                   onChange={(e) =>
-                    yl.setArrayItem("victory_dates", 3, idx, e.target.value)
+                    yl.setArrayItem(
+                      "little_victories_dates",
+                      3,
+                      idx,
+                      e.target.value
+                    )
                   }
                   placeholder="Date"
-                  className="mt-1 w-full text-center text-[10px] text-[#682412] bg-transparent focus:outline-none"
+                  aria-label={`Victory date ${idx + 1}`}
+                  className="mt-1 w-full text-center text-[10px] text-[#682412] placeholder:text-[#7A7A7A] placeholder:underline bg-transparent focus:outline-none"
                 />
               </div>
             ))}
@@ -1335,10 +1348,10 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 39) {
-    const expTexts = yl.getArray("experiences_texts", 5);
+    const expTexts = yl.getArray("memorable_experiences", 5);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#642614] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#642711] p-5 sm:p-6 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
           Marakka Mudiyatha Experiences
         </h3>
         <div className="flex flex-col gap-3 flex-1 justify-between z-10">
@@ -1346,17 +1359,26 @@ export function FutureChapterRightPage({ page }: { page: number }) {
             <StarPhotoPillRow
               key={`exp-${idx}`}
               textValue={expTexts[idx]}
-              photoUrl={yl.getPhotoUrl(`experiences_${idx}`)}
+              photoUrl={yl.getPhotoUrl(`experiences_photo_0${idx + 1}`)}
               placeholder="Type Pannunga..."
               onFocus={yl.requestAuth}
               onTextChange={(v) =>
-                yl.setArrayItem("experiences_texts", 5, idx, v)
+                yl.setArrayItem("memorable_experiences", 5, idx, v)
               }
-              onUpload={(f) => yl.uploadPhoto(`experiences_${idx}`, f)}
-              onRemove={() => yl.removePhoto(`experiences_${idx}`)}
+              onUpload={(f) =>
+                yl.uploadPhoto(`experiences_photo_0${idx + 1}`, f)
+              }
+              onRemove={() => yl.removePhoto(`experiences_photo_0${idx + 1}`)}
             />
           ))}
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/stickers/enna-solla-poringa-character-sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-32 h-auto object-contain z-20"
+        />
       </div>
     );
   }
@@ -1364,8 +1386,15 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   if (page === 40) {
     const achievements = yl.getArray("achievements", 10);
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FAF3E6] mb-3">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-5 sm:p-6 flex flex-col overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/decorations/gold-sparkle-pair-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-3 right-0 w-20 h-auto object-contain opacity-80"
+        />
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
           Ennaala Mudinjadhu !!
         </h3>
         <div className="grid grid-cols-2 gap-3 z-10">
@@ -1379,7 +1408,8 @@ export function FutureChapterRightPage({ page }: { page: number }) {
                 yl.setArrayItem("achievements", 10, idx, e.target.value)
               }
               placeholder={idx === 0 ? "Iphone vaangitenn" : "Drop here.."}
-              className="h-14 rounded-[18px] bg-[#FAF3E6] border-2 border-[#1E1A17] px-3.5 text-[12px] text-[#1E1A17] placeholder:text-[#7A7A7A] shadow-[3px_3px_0_#1D1A18] focus:outline-none"
+              aria-label={`Achievement ${idx + 1}`}
+              className="h-14 rounded-[18px] bg-[#FFF5E3] border-2 border-[#25231F] px-3.5 text-[12px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline shadow-[3px_3px_0_#1D1A18] focus:outline-none"
             />
           ))}
         </div>
@@ -1388,7 +1418,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           src="/assets/year-lived/stickers/friends-character-duo-sticker.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 right-2 w-40 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-0 right-2 w-40 h-auto object-contain z-20"
         />
       </div>
     );
@@ -1396,32 +1426,32 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 41) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#A74423] p-6 sm:p-7 flex flex-col overflow-hidden">
-        <div className="flex-1 rounded-[18px] bg-[#FAF3E6] border-4 border-dashed border-[#A74423] p-6 shadow-md flex flex-col">
+      <div className="relative h-full min-h-[780px] bg-[#A84622] p-6 sm:p-7 flex flex-col overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/decorations/olive-botanical-corner-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-0 right-0 w-24 h-auto object-contain opacity-65 z-20"
+        />
+        <div className="flex-1 rounded-[18px] bg-[#FFF5E3] border-4 border-dashed border-[#A84622] p-6 shadow-md flex flex-col relative z-10">
           <h3 className="font-aladin text-[26px] text-[#682412] tracking-wide mb-2">
             A LETTER YOUR FUTURE SELF
           </h3>
           <textarea
-            value={yl.getText("future_letter")}
+            value={yl.getText("future_self_letter_content")}
             onFocus={yl.requestAuth}
-            onChange={(e) => yl.setText("future_letter", e.target.value)}
+            onChange={(e) =>
+              yl.setText("future_self_letter_content", e.target.value)
+            }
             placeholder="Start write here.."
-            className="w-full flex-1 bg-transparent text-[15px] leading-7 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+            aria-label="A Letter to Your Future Self"
+            className="w-full flex-1 bg-transparent text-[15px] leading-7 text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none resize-none"
           />
         </div>
       </div>
     );
   }
 
-  // Page 42 Right: Closing Quote Character Cover
-  return (
-    <div className="relative h-full min-h-[780px] bg-[#5E2813] flex items-center justify-center overflow-hidden">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/assets/year-lived/page_artwork/year-highlight-character-page.png"
-        alt="Scratch your watches, wear your dresses, drive your car, live your life"
-        className="w-full h-full object-cover"
-      />
-    </div>
-  );
+  return <PageFortyTwoClosingCover />;
 }
