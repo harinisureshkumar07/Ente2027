@@ -29,7 +29,8 @@ function useChapterHelpers(
   const getArray = (key: string, len: number): string[] => {
     const val = sectionData[key];
     if (Array.isArray(val)) {
-      return Array.from({ length: len }, (_, i) =>
+      const targetLen = len > 0 ? len : val.length;
+      return Array.from({ length: targetLen }, (_, i) =>
         typeof val[i] === "string" ? val[i] : ""
       );
     }
@@ -42,6 +43,14 @@ function useChapterHelpers(
       return;
     }
     updateChapterField(sectionKey, key, value);
+  };
+
+  const setArray = (key: string, next: string[]) => {
+    if (!isAuthenticated) {
+      requestGuestAuth(pageNumber);
+      return;
+    }
+    updateChapterField(sectionKey, key, next);
   };
 
   const setArrayItem = (
@@ -105,6 +114,7 @@ function useChapterHelpers(
     getText,
     getArray,
     setText,
+    setArray,
     setArrayItem,
     getPhotoUrl,
     uploadPhoto,
@@ -179,27 +189,29 @@ function ChapterPhotoButton({
   );
 }
 
-function FeatherWritingOverlay({
+function FeatherPaperPanel({
   prompt,
   value,
   onChange,
   onFocus,
-  paperBgClass = "bg-[#FAF6E8]",
-  positionClass,
+  paperBgClass = "bg-[#FFF5E3]",
+  borderClass = "border-[#6F7440]",
+  className = "",
 }: {
   prompt: string;
   value: string;
   onChange: (val: string) => void;
   onFocus?: () => void;
   paperBgClass?: string;
-  positionClass: string;
+  borderClass?: string;
+  className?: string;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   return (
     <div
       onClick={() => textareaRef.current?.focus()}
-      className={`absolute ${positionClass} ${paperBgClass} flex items-start gap-2.5 p-2 cursor-text`}
+      className={`relative flex-1 rounded-[22px] ${paperBgClass} border-2 ${borderClass} p-5 sm:p-6 shadow-[0_6px_18px_rgba(0,0,0,0.18)] flex items-start gap-2.5 cursor-text overflow-hidden ${className}`}
     >
       <Image
         src="/assets/ente/writing_area_leaf_icon.png"
@@ -216,7 +228,7 @@ function FeatherWritingOverlay({
         onChange={(e) => onChange(e.target.value)}
         placeholder={prompt}
         aria-label={prompt}
-        className="w-full h-full bg-transparent text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#6B665C] placeholder:underline placeholder:underline-offset-4 focus:outline-none resize-none"
+        className="w-full h-full bg-transparent text-[14.5px] leading-6 text-[#25231F] placeholder:text-[#6B665C] placeholder:underline placeholder:underline-offset-4 focus:outline-none resize-none"
       />
     </div>
   );
@@ -336,95 +348,188 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 29) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-8 flex flex-col items-center justify-center overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/unfiltered-things-title-page.png"
+          src="/assets/unfiltered-mind/stickers/my-unfiltered-things-title-wordmark.png"
           alt="My Unfiltered Things"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="relative z-10 w-[76%] max-w-[380px] h-auto object-contain -mt-12 select-none"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/decorations/cream-organic-petal-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[68%] h-auto object-contain"
         />
       </div>
     );
   }
 
   if (page === 30) {
-    const words = um.getArray("repeat_words", 6);
-    const songs = um.getArray("repeat_songs", 6);
-    const wordPositions = [
-      "top-[15.2%] left-[10.8%] w-[32.5%]",
-      "top-[15.2%] left-[50.5%] w-[32.5%]",
-      "top-[22.8%] left-[16%] w-[32.5%]",
-      "top-[22.8%] left-[56.2%] w-[32.5%]",
-      "top-[30.4%] left-[10.8%] w-[32.5%]",
-      "top-[30.4%] left-[50.8%] w-[32.5%]",
-    ];
-    const songPositions = [
-      "top-[45.2%] left-[21.5%] w-[22%]",
-      "top-[45.2%] left-[50.5%] w-[32.5%]",
-      "top-[52.8%] left-[16%] w-[32.5%]",
-      "top-[52.8%] left-[56.2%] w-[32.5%]",
-      "top-[60.4%] left-[10.8%] w-[32.5%]",
-      "top-[60.4%] left-[50.8%] w-[32.5%]",
-    ];
+    const words = um.getArray("always_on_repeat_jz", 6);
+    const storedSongs = um.getArray("always_on_repeat_songs", 0);
+    const songs = storedSongs.length > 0 ? storedSongs : Array<string>(6).fill("");
+
+    const addSong = () => {
+      um.setArray("always_on_repeat_songs", [...songs, ""]);
+    };
+
+    const removeSong = (idx: number) => {
+      if (songs.length <= 1) {
+        um.setArray("always_on_repeat_songs", [""]);
+        return;
+      }
+      um.setArray(
+        "always_on_repeat_songs",
+        songs.filter((_, i) => i !== idx)
+      );
+    };
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#23335A] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#173F70] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
+        {/* Top-right gold sparkles */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/always-on-my-mind-prompt-page.png"
-          alt="Always on repeat"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          src="/assets/unfiltered-mind/decorations/gold-sparkle-pair-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-3 right-0 w-24 h-auto object-contain"
         />
-        {words.map((w, i) => (
-          <input
-            key={`rw-${i}`}
-            type="text"
-            value={w}
-            onFocus={um.requestAuth}
-            onChange={(e) => um.setArrayItem("repeat_words", 6, i, e.target.value)}
-            placeholder={i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"}
-            aria-label={`Repeat word ${i + 1}`}
-            className={`absolute ${wordPositions[i]} h-[4.4%] rounded-full bg-white px-2 text-[11px] font-medium text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none`}
+
+        <div className="relative z-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/unfiltered-mind/decorations/always-on-my-mind-heading-strip.png"
+            alt="Always on repeat"
+            className="h-7 w-auto object-contain"
           />
-        ))}
-        {songs.map((s, i) => (
-          <input
-            key={`rs-${i}`}
-            type="text"
-            value={s}
+
+          {/* Section 1: Jz Typing (words here..) */}
+          <p className="text-[12px] italic text-[#E8AD35] mt-3 mb-2">
+            words here..
+          </p>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+            {words.map((w, i) => (
+              <div
+                key={`rw-${i}`}
+                className={`relative rounded-full bg-white border border-[#25231F] px-3.5 py-1.5 shadow-[3px_3px_0_#0D2444] ${
+                  i % 2 === 1 ? "translate-y-0.5" : ""
+                } ${i === 2 || i === 3 ? "translate-x-2" : ""}`}
+              >
+                <input
+                  type="text"
+                  value={w}
+                  onFocus={um.requestAuth}
+                  onChange={(e) =>
+                    um.setArrayItem("always_on_repeat_jz", 6, i, e.target.value)
+                  }
+                  placeholder={
+                    i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"
+                  }
+                  aria-label={`Word on repeat ${i + 1}`}
+                  className="w-full bg-transparent text-[11px] font-medium text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none"
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Section 2: Songs */}
+          <div className="flex items-center justify-between mt-4 mb-2">
+            <p className="text-[12px] italic text-[#E8AD35]">Songs here..</p>
+            <button
+              type="button"
+              onClick={addSong}
+              className="rounded-full bg-[#E8AD35] px-2.5 py-0.5 text-[10px] font-bold text-[#25231F] hover:bg-[#F3BC4A] transition-colors cursor-pointer"
+            >
+              + Add song
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 max-h-[168px] overflow-y-auto pr-1">
+            {songs.map((s, i) => (
+              <div
+                key={`rs-${i}`}
+                className="group relative flex items-center gap-1.5 rounded-full bg-white border border-[#25231F] px-3 py-1.5 shadow-[3px_3px_0_#0D2444]"
+              >
+                <input
+                  type="text"
+                  value={s}
+                  onFocus={um.requestAuth}
+                  onChange={(e) =>
+                    um.setArrayItem(
+                      "always_on_repeat_songs",
+                      songs.length,
+                      i,
+                      e.target.value
+                    )
+                  }
+                  placeholder={
+                    i === 0 ? "song name here.." : "Currently stuck on loop?"
+                  }
+                  aria-label={`Song on repeat ${i + 1}`}
+                  className="w-full bg-transparent text-[11px] font-medium text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none"
+                />
+                {songs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeSong(i)}
+                    aria-label={`Remove song ${i + 1}`}
+                    className="text-[12px] font-bold text-[#682412]/60 hover:text-[#682412] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 3: Writing Space */}
+        <div className="relative z-10 mt-3">
+          <p className="text-[13px] italic text-[#E8AD35] mb-1.5">
+            A Space for Your Mind&apos;s Repeats
+          </p>
+          <textarea
+            rows={4}
+            value={um.getText("always_on_repeat_writing")}
             onFocus={um.requestAuth}
-            onChange={(e) => um.setArrayItem("repeat_songs", 6, i, e.target.value)}
-            placeholder={i === 0 ? "song name here.." : "Currently stuck on loop?"}
-            aria-label={`Repeat song ${i + 1}`}
-            className={`absolute ${songPositions[i]} h-[4.4%] rounded-full bg-white px-2 text-[11px] font-medium text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none`}
+            onChange={(e) =>
+              um.setText("always_on_repeat_writing", e.target.value)
+            }
+            placeholder="Drop it here.."
+            aria-label="A Space for Your Mind's Repeats"
+            className="w-full rounded-[20px] bg-[#FFF5E3] border-2 border-[#6F7440] p-3.5 text-[13px] leading-5 text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
           />
-        ))}
-        <textarea
-          value={um.getText("mind_repeats_space")}
-          onFocus={um.requestAuth}
-          onChange={(e) => um.setText("mind_repeats_space", e.target.value)}
-          placeholder="Drop it here.."
-          aria-label="A Space for Your Mind's Repeats"
-          className="absolute top-[76%] left-[12.5%] w-[73%] h-[17%] bg-[#FAF6E8] p-2 text-[12.5px] leading-5 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
-        />
+        </div>
       </div>
     );
   }
 
   if (page === 31) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <h3 className="font-aladin text-[30px] text-[#FFF5E3] mb-3">
+          What If Apdi Aagiduchuna?
+        </h3>
+        <FeatherPaperPanel
+          prompt="Drop your worst fears here..."
+          value={um.getText("what_if_content")}
+          onFocus={um.requestAuth}
+          onChange={(v) => um.setText("what_if_content", v)}
+          borderClass="border-[#8C94A0]"
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/what-if-people-writing-page.png"
-          alt="What If Apdi Aagiduchuna?"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          src="/assets/unfiltered-mind/decorations/olive-leaf-corner-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-36 h-auto object-contain opacity-60"
         />
-        <FeatherWritingOverlay
-          prompt="Drop your worst fears here..."
-          value={um.getText("worst_fears")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("worst_fears", v)}
-          positionClass="top-[16.5%] left-[13%] w-[72%] h-[64%]"
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/stickers/olaratha-da-comedy-sticker.png"
+          alt="Olaratha da"
+          className="pointer-events-none select-none absolute bottom-0 right-1 w-40 h-auto object-contain z-20"
         />
       </div>
     );
@@ -432,20 +537,32 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 32) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4A1922] overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-burgundy-writing-page.png"
-          alt="Delulu Is The Solulu - My Delulu Diary"
-          className="w-full h-full object-fill select-none pointer-events-none"
-        />
-        <FeatherWritingOverlay
+      <div className="relative h-full min-h-[780px] bg-[#64243A] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <div className="flex items-start gap-3 mb-2 relative z-20">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/unfiltered-mind/stickers/delulu-is-the-solulu-sticker.png"
+            alt="Delulu is the solulu"
+            className="w-28 h-auto object-contain shrink-0 -ml-2 -mt-2"
+          />
+          <div>
+            <h3 className="font-aladin text-[28px] text-[#FFF5E3] tracking-wide">
+              MY DELULU DIARY
+            </h3>
+            <p className="text-[11.5px] text-[#FFF5E3]/85 leading-4 mt-1">
+              Imagine randomly getting a call saying I&apos;ve won a fully paid
+              trip to Paris. I&apos;m packing my bags, wearing my dream outfit
+              and living my Pinterest life. Reality: still in bed.
+            </p>
+          </div>
+        </div>
+        <FeatherPaperPanel
           prompt="Drop here..."
-          value={um.getText("delulu_left")}
+          value={um.getText("delulu_page_1_content")}
           onFocus={um.requestAuth}
-          onChange={(v) => um.setText("delulu_left", v)}
-          paperBgClass="bg-[#F4EBD7]"
-          positionClass="top-[28%] left-[21%] w-[62%] h-[62%]"
+          onChange={(v) => um.setText("delulu_page_1_content", v)}
+          paperBgClass="bg-[#F8EEDB]"
+          borderClass="border-[#9B4961]"
         />
       </div>
     );
@@ -760,19 +877,37 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 29) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#38422C] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-6 sm:p-7 flex flex-col overflow-hidden">
+        {/* Top-right gold sparkle */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/unfiltered-things-writing-page.png"
-          alt="Solla Nenachum"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          src="/assets/unfiltered-mind/decorations/gold-sparkle-pair-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-3 right-0 w-24 h-auto object-contain"
         />
-        <FeatherWritingOverlay
+        <div className="mb-3 relative z-10">
+          <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
+            Solla Nenachum
+          </h3>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/unfiltered-mind/decorations/solla-nenachum-heading-tamil-strip.png"
+            alt="சொல்லாத விஷயங்கள்!!"
+            className="h-5 w-auto object-contain ml-8 mt-0.5"
+          />
+        </div>
+        <FeatherPaperPanel
           prompt="Type here..."
-          value={um.getText("solla_nenachum")}
+          value={um.getText("solla_nenachum_content")}
           onFocus={um.requestAuth}
-          onChange={(v) => um.setText("solla_nenachum", v)}
-          positionClass="top-[17.5%] left-[13%] w-[67%] h-[64%]"
+          onChange={(v) => um.setText("solla_nenachum_content", v)}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/stickers/motorcycle-quote-character-sticker.png"
+          alt="Words that stay only in my heart"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-40 h-auto object-contain z-20"
         />
       </div>
     );
@@ -780,75 +915,105 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 30) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#23335A] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#173F70] p-6 sm:p-7 flex flex-col overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/things-that-give-me-tension-writing-page.png"
-          alt="Things that give me tension"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          src="/assets/unfiltered-mind/decorations/olive-botanical-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-0 left-0 w-32 h-auto object-contain opacity-35"
         />
-        <FeatherWritingOverlay
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
+          Things that give me tension...
+        </h3>
+        <FeatherPaperPanel
           prompt="- Enna tension? Spill it here..."
-          value={um.getText("tension_notes")}
+          value={um.getText("tension_content")}
           onFocus={um.requestAuth}
-          onChange={(v) => um.setText("tension_notes", v)}
-          positionClass="top-[17.5%] left-[13%] w-[70%] h-[62%]"
+          onChange={(v) => um.setText("tension_content", v)}
+          borderClass="border-[#8E9EBA]"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/stickers/tamil-comedy-quote-sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-36 h-auto object-contain z-20"
         />
       </div>
     );
   }
 
   if (page === 31) {
-    const thoughts = um.getArray("two_am_thoughts", 6);
-    const bubblePositions = [
-      "top-[17.5%] left-[7.5%] w-[39%] h-[8.5%]",
-      "top-[28.5%] left-[53.5%] w-[39%] h-[8.5%]",
-      "top-[40.5%] left-[7.5%] w-[39%] h-[8.5%]",
-      "top-[52%] left-[53%] w-[39%] h-[8.5%]",
-      "top-[69%] left-[8%] w-[39%] h-[8.5%]",
-      "top-[80.5%] left-[51.5%] w-[39%] h-[8.5%]",
-    ];
+    const bubbleKeys = [
+      "two_am_bubble_1",
+      "two_am_bubble_2",
+      "two_am_bubble_3",
+      "two_am_bubble_4",
+      "two_am_bubble_5",
+      "two_am_bubble_6",
+    ] as const;
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] p-6 sm:p-7 flex flex-col overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/2-am-thoughts-speech-bubble-page.png"
-          alt="2 AM Thoughts"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          src="/assets/unfiltered-mind/decorations/olive-leaf-corner-decoration.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-36 h-auto object-contain opacity-50"
         />
-        {thoughts.map((t, idx) => (
-          <textarea
-            key={`2am-${idx}`}
-            value={t}
-            onFocus={um.requestAuth}
-            onChange={(e) =>
-              um.setArrayItem("two_am_thoughts", 6, idx, e.target.value)
-            }
-            placeholder="What random thought is keeping you awake?"
-            aria-label={`2 AM thought ${idx + 1}`}
-            className={`absolute ${bubblePositions[idx]} bg-white px-2 py-1 text-[11px] leading-tight text-[#1E1A17] placeholder:text-[#8A8A8A] focus:outline-none resize-none`}
-          />
-        ))}
+        <h3 className="font-aladin text-[28px] text-[#FFF5E3] relative z-10">
+          2 AM Thoughts
+        </h3>
+        <p className="text-[11.5px] italic text-[#E8AD35] mb-3 relative z-10">
+          Random questions, sudden realisations, philosophical thoughts and
+          weird ideas that appear when you&apos;re trying to sleep.
+        </p>
+        <div className="relative z-10 flex flex-col gap-2.5 flex-1 justify-center">
+          {bubbleKeys.map((bKey, idx) => (
+            <div
+              key={bKey}
+              className={`relative w-[68%] rounded-[14px] bg-white border-2 border-[#25231F] px-3.5 py-2 shadow-[4px_4px_0_#26270E] ${
+                idx % 2 === 1 ? "self-end" : "self-start"
+              }`}
+            >
+              <textarea
+                rows={2}
+                value={um.getText(bKey)}
+                onFocus={um.requestAuth}
+                onChange={(e) => um.setText(bKey, e.target.value)}
+                placeholder="What random thought is keeping you awake?"
+                aria-label={`2 AM thought ${idx + 1}`}
+                className="w-full bg-transparent text-[11.5px] leading-snug text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none resize-none"
+              />
+              {/* Speech bubble tail */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-2.5 left-5 w-4 h-4 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
+              />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (page === 32) {
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4A1922] overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#64243A] p-6 sm:p-7 flex flex-col overflow-hidden">
+        <FeatherPaperPanel
+          prompt="Drop here..."
+          value={um.getText("delulu_page_2_content")}
+          onFocus={um.requestAuth}
+          onChange={(v) => um.setText("delulu_page_2_content", v)}
+          paperBgClass="bg-[#F8EEDB]"
+          borderClass="border-[#9B4961]"
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-paper-writing-page.png"
-          alt="Delulu continuation"
-          className="w-full h-full object-fill select-none pointer-events-none"
-        />
-        <FeatherWritingOverlay
-          prompt="More delulu dreams..."
-          value={um.getText("delulu_right")}
-          onFocus={um.requestAuth}
-          onChange={(v) => um.setText("delulu_right", v)}
-          paperBgClass="bg-[#F4EBD7]"
-          positionClass="top-[10%] left-[16%] w-[72%] h-[70%]"
+          src="/assets/unfiltered-mind/stickers/i-have-no-desire-to-fit-sticker.png"
+          alt="I have no desire to fit in"
+          className="pointer-events-none select-none absolute bottom-0 right-1 w-32 h-auto object-contain z-20"
         />
       </div>
     );
