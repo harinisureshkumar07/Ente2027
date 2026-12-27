@@ -294,15 +294,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-things-title-page.png"
           alt="My Unfiltered Things"
-          className="w-full h-full object-fill select-none pointer-events-none"
-        />
-        {/* Crisp high-res wordmark overlay */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/stickers/my-unfiltered-things-title-wordmark.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute top-[26%] left-1/2 -translate-x-1/2 w-[74%] h-auto object-contain"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
       </div>
     );
@@ -333,7 +325,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/always-on-my-mind-prompt-page.png"
           alt="Always on repeat"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         {words.map((w, i) => (
           <input
@@ -365,7 +357,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           onChange={(e) => um.setText("mind_repeats_space", e.target.value)}
           placeholder="Drop it here.."
           aria-label="A Space for Your Mind's Repeats"
-          className="absolute top-[76.5%] left-[12.5%] w-[73%] h-[16.5%] bg-[#FAF6E8] p-2 text-[12.5px] leading-5 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          className="absolute top-[76%] left-[12.5%] w-[73%] h-[17%] bg-[#FAF6E8] p-2 text-[12.5px] leading-5 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -378,7 +370,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/what-if-people-writing-page.png"
           alt="What If Apdi Aagiduchuna?"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         <textarea
           value={um.getText("worst_fears")}
@@ -386,14 +378,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           onChange={(e) => um.setText("worst_fears", e.target.value)}
           placeholder="Drop your worst fears here..."
           aria-label="What If Apdi Aagiduchuna?"
-          className="absolute top-[23%] left-[14%] w-[70%] h-[58%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/stickers/olaratha-da-comedy-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-[37%] h-auto object-contain z-20"
+          className="absolute top-[18.5%] left-[14%] w-[70%] h-[62%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -406,7 +391,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-burgundy-writing-page.png"
           alt="Delulu Is The Solulu - My Delulu Diary"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         <textarea
           value={um.getText("delulu_left")}
@@ -414,7 +399,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
           onChange={(e) => um.setText("delulu_left", e.target.value)}
           placeholder="Drop here..."
           aria-label="My Delulu Diary"
-          className="absolute top-[35%] left-[18%] w-[65%] h-[55%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+          className="absolute top-[30.5%] left-[18%] w-[65%] h-[60%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -734,7 +719,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-things-writing-page.png"
           alt="Solla Nenachum"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         <textarea
           value={um.getText("solla_nenachum")}
@@ -742,15 +727,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           onChange={(e) => um.setText("solla_nenachum", e.target.value)}
           placeholder="Type here..."
           aria-label="Solla Nenachum"
-          className="absolute top-[24%] left-[13%] w-[67%] h-[57%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
-        />
-        {/* Crisp high-res sticker overlay */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/stickers/motorcycle-quote-character-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-[34%] h-auto object-contain z-20"
+          className="absolute top-[19.5%] left-[13%] w-[67%] h-[61.5%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -763,7 +740,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/things-that-give-me-tension-writing-page.png"
           alt="Things that give me tension"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         <textarea
           value={um.getText("tension_notes")}
@@ -771,14 +748,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           onChange={(e) => um.setText("tension_notes", e.target.value)}
           placeholder="- Enna tension? Spill it here..."
           aria-label="Things that give me tension"
-          className="absolute top-[24%] left-[13%] w-[70%] h-[55%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/stickers/tamil-comedy-quote-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-[34%] h-auto object-contain z-20"
+          className="absolute top-[19.5%] left-[13%] w-[70%] h-[60%] bg-[#FAF6E8] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
         />
       </div>
     );
@@ -800,7 +770,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/2-am-thoughts-speech-bubble-page.png"
           alt="2 AM Thoughts"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         {thoughts.map((t, idx) => (
           <textarea
@@ -826,7 +796,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
         <img
           src="/assets/unfiltered-mind/single_pages/unfiltered-thoughts-paper-writing-page.png"
           alt="Delulu continuation"
-          className="w-full h-full object-fill select-none pointer-events-none"
+          className="w-full h-full object-cover select-none pointer-events-none"
         />
         <textarea
           value={um.getText("delulu_right")}
@@ -835,13 +805,6 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           placeholder="More delulu dreams..."
           aria-label="My Delulu Diary continuation"
           className="absolute top-[10%] left-[16%] w-[72%] h-[70%] bg-[#F4EBD7] p-2 text-[14px] leading-6 text-[#1E1A17] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/unfiltered-mind/stickers/i-have-no-desire-to-fit-sticker.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-[26%] h-auto object-contain z-20"
         />
       </div>
     );
