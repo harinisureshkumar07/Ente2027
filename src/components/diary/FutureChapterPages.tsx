@@ -873,15 +873,65 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
   return <PageFortyTwoClosingCover />;
 }
 
-export function PageFortyTwoClosingCover() {
+export function PageFortyTwoClosingCover({
+  onTurnBack,
+}: {
+  onTurnBack?: () => void;
+}) {
+  const { setCurrentPage } = useDiary();
+  const handleTurnBack = () => {
+    if (onTurnBack) {
+      onTurnBack();
+    } else {
+      setCurrentPage(41);
+    }
+  };
+
   return (
-    <div className="relative w-full max-w-[590px] aspect-[590/780] mx-auto rounded-[20px] overflow-hidden shadow-[0_26px_64px_rgba(40,26,15,0.34)] bg-[#5E2813]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/assets/year-lived/page_artwork/year-highlight-character-page.png"
-        alt="Scratch your watches, wear your dresses, drive your car, live your life"
-        className="w-full h-full object-cover select-none pointer-events-none"
-      />
+    <div className="flex flex-col items-center justify-center py-3">
+      <div
+        onClick={handleTurnBack}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleTurnBack();
+          }
+        }}
+        title="Click or swipe to flip back to Page 41"
+        className="group relative w-full max-w-[590px] cursor-pointer transition-all duration-300 [transform-style:preserve-3d] hover:[transform:perspective(1200px)_rotateY(9deg)_translateY(-6px)] active:scale-[0.99]"
+      >
+        {/* Subtle stacked white page edges peeking from left/bottom */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-[3px] right-[20px] left-0 -translate-x-[8px] translate-y-[4px] rounded-l-[20px] bg-[#EFE5D2] border border-[#D4C4A8] shadow-md"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-[2px] right-[20px] left-0 -translate-x-[4px] translate-y-[2px] rounded-l-[20px] bg-[#FDF5E2] border border-[#DFD0B5]"
+        />
+
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/page_artwork/back-cover-closing.png"
+          alt="Scratch your watches, wear your dresses, drive your car, live your life — Ente 2027 Back Cover"
+          className="relative z-10 w-full h-auto select-none pointer-events-none drop-shadow-[0_24px_48px_rgba(40,26,15,0.28)]"
+        />
+
+        {/* Interactive corner peel cue on hover */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 bottom-3 z-30 rounded-full bg-[#FDF5E2]/95 border border-[#682412]/30 px-3 py-1 text-[11px] font-semibold text-[#682412] shadow-md opacity-0 group-hover:opacity-100 transition-all"
+        >
+          ← Click to turn back
+        </div>
+      </div>
+
+      <p className="mt-5 text-[13px] text-[#6B665C]">
+        Touch or click the back cover to flip back to{" "}
+        <span className="font-semibold text-[#682412]">Page 41</span>
+      </p>
     </div>
   );
 }

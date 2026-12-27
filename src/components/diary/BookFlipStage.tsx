@@ -185,7 +185,9 @@ export function BookFlipStage({
           onPointerUp={handlePointerUp}
         >
           <div className="relative w-full max-w-[590px] mx-auto">
-            <PageFortyTwoClosingCover />
+            <PageFortyTwoClosingCover
+              onTurnBack={() => onFlipTo(TOTAL_ACTIVE_PAGES - 1)}
+            />
             {cornerHotspots
               .filter((c) => c.show && c.key.endsWith("left"))
               .map((c) => (
