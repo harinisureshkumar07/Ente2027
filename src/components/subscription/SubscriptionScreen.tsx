@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useDiary } from "@/src/lib/diary-store";
 import { EnteFooter, TopNav } from "@/src/components/ui/Chrome";
@@ -73,9 +73,6 @@ const SAMPLE_PLANS: SamplePlan[] = [
 
 export function SubscriptionScreen() {
   const { authStatus, storageUsage } = useDiary();
-  const [selectedSamplePlan, setSelectedSamplePlan] = useState<string | null>(
-    null
-  );
 
   const usedMb = formatMb(storageUsage.usedBytes);
   const quotaMb = Math.round(storageUsage.quotaBytes / (1024 * 1024));
@@ -136,27 +133,15 @@ export function SubscriptionScreen() {
       </div>
 
       <main className="flex-1 max-w-[1120px] w-full mx-auto px-5 sm:px-10 py-10">
-        {selectedSamplePlan && (
-          <div className="mb-8 rounded-[18px] border border-[#E1A336] bg-[#FFF8E8] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-            <div>
-              <p className="text-[14px] font-semibold text-[#682412]">
-                Sample Subscription Preview ({selectedSamplePlan})
-              </p>
-              <p className="text-[13px] text-[#5C4E3C] mt-0.5">
-                This is sample placeholder text. Subscription checkout and
-                automatic quota upgrades will be enabled once your final
-                subscription design is uploaded.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedSamplePlan(null)}
-              className="self-start sm:self-center text-[12px] font-semibold text-[#682412] underline cursor-pointer"
-            >
-              Dismiss
-            </button>
+        <div className="mb-8 flex justify-center">
+          <div className="relative inline-flex items-center gap-2.5 rounded-full border border-[#E1A336]/60 bg-gradient-to-r from-[#FFF7DF] via-[#FFE8A3] to-[#FFF7DF] animate-glitter-shimmer px-6 py-2.5 shadow-[0_6px_24px_rgba(225,163,54,0.22)]">
+            <SparkleIcon className="w-4 h-4 text-[#C68419] animate-pulse" />
+            <span className="bg-gradient-to-r from-[#682412] via-[#C68419] to-[#682412] animate-glitter-shimmer bg-clip-text text-transparent font-bold text-[15px] tracking-[0.06em]">
+              Working on it
+            </span>
+            <SparkleIcon className="w-4 h-4 text-[#C68419] animate-pulse" />
           </div>
-        )}
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {SAMPLE_PLANS.map((plan) => {
@@ -234,8 +219,8 @@ export function SubscriptionScreen() {
                   ) : (
                     <EnteButton
                       variant={plan.highlighted ? "primary" : "outline"}
-                      className="w-full"
-                      onClick={() => setSelectedSamplePlan(plan.name)}
+                      className="w-full opacity-60 cursor-not-allowed"
+                      disabled
                     >
                       Upgrade to {plan.name}
                     </EnteButton>
