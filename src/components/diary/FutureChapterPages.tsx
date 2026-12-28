@@ -1097,14 +1097,11 @@ export function FutureChapterRightPage({ page }: { page: number }) {
           className="pointer-events-none select-none absolute top-3 right-0 w-24 h-auto object-contain"
         />
         <div className="mb-3 relative z-10">
-          <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
-            Solla Nenachum
-          </h3>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/assets/unfiltered-mind/decorations/solla-nenachum-heading-tamil-strip.png"
-            alt="சொல்லாத விஷயங்கள்!!"
-            className="h-5 w-auto object-contain ml-8 mt-0.5"
+            alt="Solla Nenachum சொல்லாத விஷயங்கள் !!"
+            className="w-[320px] max-w-full h-auto object-contain"
           />
         </div>
         <FeatherPaperPanel
