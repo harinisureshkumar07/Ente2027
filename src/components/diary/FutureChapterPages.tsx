@@ -1205,22 +1205,81 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 35) {
+    const polaroidSpecs = [
+      { left: 24, top: 112, w: 175, h: 242, rot: 0 },
+      { left: 192, top: 176, w: 175, h: 242, rot: -1 },
+      { left: 378, top: 124, w: 168, h: 232, rot: -7 },
+      { left: 44, top: 416, w: 172, h: 238, rot: 1 },
+      { left: 218, top: 486, w: 168, h: 232, rot: -7 },
+      { left: 396, top: 404, w: 168, h: 232, rot: -9 },
+    ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#8B3D25] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
-          My Style Diary
-        </h3>
-        <p className="text-[11px] italic text-[#E8AD35] mb-3">
-          Favourite outfits, fashion inspirations, accessories, dream looks and
-          personal aesthetics.
-        </p>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10">
-          {[0, 1, 2, 3, 4, 5].map((idx) => (
+      <div className="relative h-full min-h-[780px] bg-[#622414] overflow-hidden">
+        {/* Top-right botanical decoration */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/my-style-diary/decoration_1.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-0 right-0 w-24 h-auto object-contain"
+        />
+        {/* Middle-left botanical decoration */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/my-style-diary/decoration_2.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute left-0 top-[210px] w-24 h-auto object-contain"
+        />
+        {/* Bottom-right botanical decoration */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/my-style-diary/decoration_3.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-28 h-auto object-contain"
+        />
+
+        {/* Original heading and subline artwork (491 x 56) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/my-style-diary/heading_subline.png"
+          alt="My Style Diary — Favourite outfits, fashion inspirations, accessories, dream looks and personal aesthetics."
+          style={{ left: "44px", top: "24px", width: "491px", height: "56px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* Six tilted Polaroid photo frames */}
+        {polaroidSpecs.map((spec, idx) => (
+          <div
+            key={`sty-${idx}`}
+            style={{
+              left: `${spec.left}px`,
+              top: `${spec.top}px`,
+              width: `${spec.w}px`,
+              height: `${spec.h}px`,
+              transform: `rotate(${spec.rot}deg)`,
+            }}
+            className="absolute z-10 select-none"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/little-universe/my-style-diary/polaroid_frame.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            {/* Clickable inner black photo area aligned to polaroid_frame.png's +7deg tilt */}
             <div
-              key={`sty-${idx}`}
-              className={`bg-white p-2 pb-5 rounded-[2px] shadow-md ${
-                idx % 2 === 0 ? "-rotate-2" : "rotate-2"
-              }`}
+              style={{
+                top: "10.5%",
+                left: "16.5%",
+                width: "71.5%",
+                height: "67.5%",
+                transform: "rotate(7deg)",
+              }}
+              className="absolute overflow-hidden"
             >
               <ChapterPhotoButton
                 url={lu.getPhotoUrl(`style_diary_photo_0${idx + 1}`)}
@@ -1231,11 +1290,21 @@ export function FutureChapterRightPage({ page }: { page: number }) {
                 onRemove={() =>
                   lu.removePhoto(`style_diary_photo_0${idx + 1}`)
                 }
-                className="w-full aspect-[3/4]"
+                transparentEmpty
+                darkBg
+                className="w-full h-full"
               />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
+
+        {/* Bottom-left sticker (133 x 132) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/my-style-diary/sticker.png"
+          alt="Idhu Vaaliba Vayasu"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-[133px] h-[132px] object-contain z-20"
+        />
       </div>
     );
   }
