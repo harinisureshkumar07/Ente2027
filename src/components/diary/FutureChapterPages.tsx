@@ -131,6 +131,8 @@ function ChapterPhotoButton({
   className = "",
   darkBg = true,
   transparentEmpty = false,
+  imgFitMode = "center",
+  onCycleFit,
 }: {
   url: string | null;
   label: string;
@@ -139,8 +141,28 @@ function ChapterPhotoButton({
   className?: string;
   darkBg?: boolean;
   transparentEmpty?: boolean;
+  imgFitMode?: "center" | "top" | "bottom" | "contain";
+  onCycleFit?: () => void;
 }) {
   const ref = useRef<HTMLInputElement | null>(null);
+  const imgClass =
+    imgFitMode === "contain"
+      ? "w-full h-full object-contain"
+      : imgFitMode === "top"
+        ? "w-full h-full object-cover object-top"
+        : imgFitMode === "bottom"
+          ? "w-full h-full object-cover object-bottom"
+          : "w-full h-full object-cover object-center";
+
+  const fitLabel =
+    imgFitMode === "contain"
+      ? "Fit"
+      : imgFitMode === "top"
+        ? "Top"
+        : imgFitMode === "bottom"
+          ? "Bottom"
+          : "Center";
+
   return (
     <div className={`group relative overflow-hidden ${className}`}>
       <input
@@ -158,7 +180,7 @@ function ChapterPhotoButton({
         type="button"
         onClick={() => ref.current?.click()}
         aria-label={label}
-        className={`w-full h-full flex items-center justify-center cursor-pointer ${
+        className={`relative w-full h-full flex items-center justify-center cursor-pointer overflow-hidden ${
           transparentEmpty && !url
             ? "bg-transparent"
             : darkBg
@@ -168,7 +190,11 @@ function ChapterPhotoButton({
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={label} className="w-full h-full object-cover" />
+          <img
+            src={url}
+            alt={label}
+            className={`absolute inset-0 ${imgClass}`}
+          />
         ) : transparentEmpty ? null : (
           <Image
             src="/assets/ente/photo_upload_folder_icon.png"
@@ -179,6 +205,20 @@ function ChapterPhotoButton({
           />
         )}
       </button>
+      {url && onCycleFit && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCycleFit();
+          }}
+          title="Adjust photo framing (Center / Top / Bottom / Fit)"
+          aria-label={`Adjust ${label} framing`}
+          className="no-print absolute bottom-1 left-1 z-20 rounded-full bg-black/70 text-white text-[9.5px] font-medium px-2 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+        >
+          {fitLabel}
+        </button>
+      )}
       {url && (
         <button
           type="button"
@@ -187,7 +227,7 @@ function ChapterPhotoButton({
             onRemove();
           }}
           aria-label={`Remove ${label}`}
-          className="absolute top-1 right-1 z-20 w-5 h-5 rounded-full bg-black/70 text-white text-[12px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+          className="no-print absolute top-1 right-1 z-20 w-5 h-5 rounded-full bg-black/70 text-white text-[12px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
         >
           ×
         </button>
@@ -567,38 +607,64 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
             Favourite movies, series, anime
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-3.5 flex-1 relative z-10 pr-2">
-          {[0, 1, 2, 3, 4, 5].map((idx) => (
-            <div
-              key={`scr-${idx}`}
-              className={`relative bg-white p-2 rounded-[3px] shadow-md flex flex-col ${
-                idx % 2 === 0 ? "-rotate-2" : "rotate-2"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className="absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 w-3 h-3 rounded-full bg-gradient-to-br from-[#F24B3B] to-[#8F150C] border border-[#4D0B06]"
-              />
-              <ChapterPhotoButton
-                url={lu.getPhotoUrl(`screen_ulagam_photo_0${idx + 1}`)}
-                label={`Screen Ulagam photo ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`screen_ulagam_photo_0${idx + 1}`, f)}
-                onRemove={() => lu.removePhoto(`screen_ulagam_photo_0${idx + 1}`)}
-                className="w-full flex-1 min-h-[115px]"
-              />
-              <input
-                type="text"
-                value={captions[idx]}
-                onFocus={lu.requestAuth}
-                onChange={(e) =>
-                  lu.setArrayItem("screen_ulagam_texts", 6, idx, e.target.value)
-                }
-                placeholder="Fill me in..."
-                aria-label={`Screen Ulagam caption ${idx + 1}`}
-                className="mt-1.5 text-center text-[11px] font-semibold text-[#682412] placeholder:text-[#7A7A7A] placeholder:underline bg-transparent focus:outline-none"
-              />
-            </div>
-          ))}
+        <div className="grid grid-cols-2 grid-rows-3 gap-x-4 gap-y-3.5 relative z-10 pr-2">
+          {[0, 1, 2, 3, 4, 5].map((idx) => {
+            const fits = lu.getArray("screen_ulagam_fits", 6);
+            const rawFit = fits[idx] ?? "center";
+            const currentFit: "center" | "top" | "bottom" | "contain" =
+              rawFit === "top" || rawFit === "bottom" || rawFit === "contain"
+                ? rawFit
+                : "center";
+            const cycleFit = () => {
+              const order: Array<"center" | "top" | "bottom" | "contain"> = [
+                "center",
+                "top",
+                "bottom",
+                "contain",
+              ];
+              const nextFit =
+                order[(order.indexOf(currentFit) + 1) % order.length];
+              lu.setArrayItem("screen_ulagam_fits", 6, idx, nextFit);
+            };
+
+            return (
+              <div
+                key={`scr-${idx}`}
+                className={`relative h-[196px] bg-white p-2 rounded-[3px] shadow-md flex flex-col justify-between ${
+                  idx % 2 === 0 ? "-rotate-2" : "rotate-2"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1.5 left-1/2 -translate-x-1/2 z-10 w-3 h-3 rounded-full bg-gradient-to-br from-[#F24B3B] to-[#8F150C] border border-[#4D0B06]"
+                />
+                <ChapterPhotoButton
+                  url={lu.getPhotoUrl(`screen_ulagam_photo_0${idx + 1}`)}
+                  label={`Screen Ulagam photo ${idx + 1}`}
+                  onUpload={(f) =>
+                    lu.uploadPhoto(`screen_ulagam_photo_0${idx + 1}`, f)
+                  }
+                  onRemove={() =>
+                    lu.removePhoto(`screen_ulagam_photo_0${idx + 1}`)
+                  }
+                  imgFitMode={currentFit}
+                  onCycleFit={cycleFit}
+                  className="w-full h-[146px] shrink-0"
+                />
+                <input
+                  type="text"
+                  value={captions[idx]}
+                  onFocus={lu.requestAuth}
+                  onChange={(e) =>
+                    lu.setArrayItem("screen_ulagam_texts", 6, idx, e.target.value)
+                  }
+                  placeholder="Fill me in..."
+                  aria-label={`Screen Ulagam caption ${idx + 1}`}
+                  className="mt-1 text-center text-[11px] font-semibold text-[#682412] placeholder:text-[#7A7A7A] placeholder:underline bg-transparent focus:outline-none"
+                />
+              </div>
+            );
+          })}
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
