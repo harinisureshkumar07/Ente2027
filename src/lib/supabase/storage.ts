@@ -3,6 +3,8 @@ import { resizeImageFileToJpegBlob } from "@/src/lib/image-resize";
 import type { MediaAssetRow, MediaCategory } from "@/src/types/database";
 
 export const DIARY_MEDIA_BUCKET = "diary-media";
+export const DIARY_AUDIO_BUCKET = "diary-audio";
+export const MAX_AUDIO_FILE_BYTES = 20 * 1024 * 1024; // 20 MB per MP3
 export const FREE_STORAGE_QUOTA_BYTES = 100 * 1024 * 1024; // 100 MB
 const SIGNED_URL_TTL_SECONDS = 3600;
 
@@ -206,6 +208,118 @@ export async function createSignedUrlMap(
 
   const { data, error } = await supabase.storage
     .from(DIARY_MEDIA_BUCKET)
+    .createSignedUrls(uniquePaths, SIGNED_URL_TTL_SECONDS);
+
+  if (error || !data) {
+    return urlMap;
+  }
+
+  data.forEach((item) => {
+    if (item.path && item.signedUrl) {
+      urlMap.set(item.path, item.signedUrl);
+    }
+  });
+  return urlMap;
+}
+
+export async function uploadPrivateDiaryAudio(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  file: File;
+}): Promise<{
+  storagePath: string;
+  filename: string;
+  mimeType: string;
+  byteSize: number;
+  signedUrl: string;
+}> {
+  const { supabase, userId, file } = params;
+  const lowerName = file.name.toLowerCase();
+  const isMp3Mime =
+    file.type === "audio/mpeg" ||
+    file.type === "audio/mp3" ||
+    (file.type === "" && lowerName.endsWith(".mp3"));
+
+  if (!isMp3Mime && !lowerName.endsWith(".mp3")) {
+    throw new Error("Only MP3 audio files (.mp3) are supported.");
+  }
+
+  if (file.size <= 0) {
+    throw new Error("Selected audio file is empty.");
+  }
+
+  if (file.size > MAX_AUDIO_FILE_BYTES) {
+    throw new Error("MP3 file size must be 20 MB or less.");
+  }
+
+  const usage = await getUserStorageUsage(supabase, userId);
+  if (usage.usedBytes + file.size > usage.quotaBytes) {
+    throw new StorageQuotaExceededError(
+      usage.usedBytes,
+      usage.quotaBytes,
+      file.size
+    );
+  }
+
+  const trackId = crypto.randomUUID();
+  const storagePath = `${userId}/2027/music/${trackId}.mp3`;
+  const mimeType = "audio/mpeg";
+
+  const { error: uploadError } = await supabase.storage
+    .from(DIARY_AUDIO_BUCKET)
+    .upload(storagePath, file, {
+      contentType: mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Audio upload failed: ${uploadError.message}`);
+  }
+
+  const { data: signed, error: signError } = await supabase.storage
+    .from(DIARY_AUDIO_BUCKET)
+    .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
+
+  if (signError || !signed?.signedUrl) {
+    await supabase.storage.from(DIARY_AUDIO_BUCKET).remove([storagePath]);
+    throw new Error(
+      `Failed to create audio playback URL: ${signError?.message ?? "unknown error"}`
+    );
+  }
+
+  return {
+    storagePath,
+    filename: file.name || "track.mp3",
+    mimeType,
+    byteSize: file.size,
+    signedUrl: signed.signedUrl,
+  };
+}
+
+export async function deletePrivateDiaryAudio(params: {
+  supabase: SupabaseClient;
+  storagePath: string;
+}): Promise<void> {
+  const { supabase, storagePath } = params;
+  if (!storagePath) return;
+  const { error } = await supabase.storage
+    .from(DIARY_AUDIO_BUCKET)
+    .remove([storagePath]);
+  if (error && !error.message.toLowerCase().includes("not found")) {
+    throw new Error(`Failed to delete old audio: ${error.message}`);
+  }
+}
+
+export async function createAudioSignedUrlMap(
+  supabase: SupabaseClient,
+  storagePaths: string[]
+): Promise<Map<string, string>> {
+  const uniquePaths = Array.from(new Set(storagePaths.filter(Boolean)));
+  const urlMap = new Map<string, string>();
+  if (uniquePaths.length === 0) return urlMap;
+
+  const { data, error } = await supabase.storage
+    .from(DIARY_AUDIO_BUCKET)
     .createSignedUrls(uniquePaths, SIGNED_URL_TTL_SECONDS);
 
   if (error || !data) {

@@ -7,6 +7,7 @@ import type {
   DiaryFreeformRow,
   DiaryMonthEntryRow,
   DiaryMonthPhotoRow,
+  DiaryMusicTrackRow,
   DiarySlotRow,
   FreeformEntryKey,
   MediaAssetRow,
@@ -15,10 +16,20 @@ import type {
   SlotSectionKey,
 } from "@/src/types/database";
 import {
+  createAudioSignedUrlMap,
   createSignedUrlMap,
+  deletePrivateDiaryAudio,
   deletePrivateDiaryMedia,
+  uploadPrivateDiaryAudio,
   uploadPrivateDiaryImage,
 } from "./storage";
+
+export interface LoadedMusicTrack {
+  slotIndex: number;
+  url: string;
+  storagePath: string;
+  filename: string;
+}
 
 export interface LoadedUserDiary {
   profile: ProfileRow;
@@ -31,6 +42,7 @@ export interface LoadedUserDiary {
   monthPhotos: DiaryMonthPhotoRow[];
   chapterEntries: DiaryChapterEntryRow[];
   chapterPhotos: DiaryChapterPhotoRow[];
+  musicTracks: Record<number, LoadedMusicTrack>;
   mediaById: Record<string, { asset: MediaAssetRow; signedUrl: string | null }>;
 }
 
@@ -78,6 +90,7 @@ export async function loadAuthenticatedDiary(
     monthPhotoRes,
     chapterEntryRes,
     chapterPhotoRes,
+    musicTracksRes,
   ] = await Promise.all([
     supabase
       .from("diary_freeform_entries")
@@ -111,6 +124,12 @@ export async function loadAuthenticatedDiary(
       .select("*")
       .eq("book_id", book.id)
       .returns<DiaryChapterPhotoRow[]>(),
+    supabase
+      .from("diary_music_tracks")
+      .select("*")
+      .eq("book_id", book.id)
+      .order("slot_index", { ascending: true })
+      .returns<DiaryMusicTrackRow[]>(),
   ]);
 
   if (freeformRes.error) {
@@ -141,6 +160,24 @@ export async function loadAuthenticatedDiary(
     ? mediaById[profileRes.data.avatar_media_id]
     : undefined;
 
+  const musicTrackRows = musicTracksRes.error ? [] : (musicTracksRes.data ?? []);
+  const audioSignedMap = await createAudioSignedUrlMap(
+    supabase,
+    musicTrackRows.map((t) => t.audio_storage_path)
+  );
+  const musicTracks: Record<number, LoadedMusicTrack> = {};
+  for (const row of musicTrackRows) {
+    const signed = audioSignedMap.get(row.audio_storage_path);
+    if (signed) {
+      musicTracks[row.slot_index] = {
+        slotIndex: row.slot_index,
+        url: signed,
+        storagePath: row.audio_storage_path,
+        filename: row.audio_filename,
+      };
+    }
+  }
+
   return {
     profile: profileRes.data,
     avatarUrl: avatarEntry?.signedUrl ?? null,
@@ -152,6 +189,7 @@ export async function loadAuthenticatedDiary(
     monthPhotos: monthPhotoRes.error ? [] : (monthPhotoRes.data ?? []),
     chapterEntries: chapterEntryRes.error ? [] : (chapterEntryRes.data ?? []),
     chapterPhotos: chapterPhotoRes.error ? [] : (chapterPhotoRes.data ?? []),
+    musicTracks,
     mediaById,
   };
 }
@@ -389,6 +427,7 @@ export async function clearSlotImage(params: {
   }
 }
 
+
 export function isMissingMonthTableError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
   const msg = error.message ?? "";
@@ -524,6 +563,7 @@ export async function clearMonthPhotoSlot(params: {
   }
 }
 
+
 export async function saveChapterEntryData(params: {
   supabase: SupabaseClient;
   userId: string;
@@ -645,6 +685,94 @@ export async function clearChapterPhotoSlot(params: {
     await deletePrivateDiaryMedia({
       supabase,
       mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    });
+  }
+}
+
+
+export async function replaceMusicTrackAudio(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string;
+  slotIndex: number;
+  file: File;
+  previousStoragePath: string | null;
+}): Promise<LoadedMusicTrack> {
+  const { supabase, userId, bookId, slotIndex, file, previousStoragePath } =
+    params;
+
+  const uploaded = await uploadPrivateDiaryAudio({
+    supabase,
+    userId,
+    file,
+  });
+
+  const { error: upsertErr } = await supabase
+    .from("diary_music_tracks")
+    .upsert(
+      {
+        user_id: userId,
+        book_id: bookId,
+        slot_index: slotIndex,
+        audio_storage_path: uploaded.storagePath,
+        audio_filename: uploaded.filename,
+        audio_mime_type: uploaded.mimeType,
+        audio_byte_size: uploaded.byteSize,
+      },
+      { onConflict: "book_id,slot_index" }
+    );
+
+  if (upsertErr) {
+    await deletePrivateDiaryAudio({
+      supabase,
+      storagePath: uploaded.storagePath,
+    });
+    throw new Error(`Failed to save audio track: ${upsertErr.message}`);
+  }
+
+  if (
+    previousStoragePath &&
+    previousStoragePath !== uploaded.storagePath
+  ) {
+    await deletePrivateDiaryAudio({
+      supabase,
+      storagePath: previousStoragePath,
+    });
+  }
+
+  return {
+    slotIndex,
+    url: uploaded.signedUrl,
+    storagePath: uploaded.storagePath,
+    filename: uploaded.filename,
+  };
+}
+
+export async function clearMusicTrackAudio(params: {
+  supabase: SupabaseClient;
+  bookId: string;
+  slotIndex: number;
+  previousStoragePath: string | null;
+}): Promise<void> {
+  const { supabase, bookId, slotIndex, previousStoragePath } = params;
+
+  const { error } = await supabase
+    .from("diary_music_tracks")
+    .delete()
+    .eq("book_id", bookId)
+    .eq("slot_index", slotIndex);
+
+  if (error) {
+    if (isMissingMonthTableError(error)) {
+      return;
+    }
+    throw new Error(`Failed to remove audio track: ${error.message}`);
+  }
+
+  if (previousStoragePath) {
+    await deletePrivateDiaryAudio({
+      supabase,
       storagePath: previousStoragePath,
     });
   }

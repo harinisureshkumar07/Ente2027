@@ -122,3 +122,16 @@ export interface DiaryChapterPhotoRow {
   created_at: string;
   updated_at: string;
 }
+
+export interface DiaryMusicTrackRow {
+  id: string;
+  user_id: string;
+  book_id: string;
+  slot_index: number;
+  audio_storage_path: string;
+  audio_filename: string;
+  audio_mime_type: string;
+  audio_byte_size: number;
+  created_at: string;
+  updated_at: string;
+}

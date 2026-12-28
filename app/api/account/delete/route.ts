@@ -13,6 +13,39 @@ import {
 
 const FRESH_AUTH_WINDOW_MS = 10 * 60 * 1000;
 const DIARY_MEDIA_BUCKET = "diary-media";
+const DIARY_AUDIO_BUCKET = "diary-audio";
+
+async function listBucketPaths(
+  admin: SupabaseClient,
+  bucket: string,
+  userId: string
+): Promise<string[]> {
+  const paths = new Set<string>();
+
+  async function walk(prefix: string) {
+    const { data: entries, error: listErr } = await admin.storage
+      .from(bucket)
+      .list(prefix, { limit: 1000 });
+
+    if (listErr) {
+      // Bucket may not exist yet in older environments
+      if (listErr.message.toLowerCase().includes("not found")) return;
+      throw new Error(`Failed to list storage objects: ${listErr.message}`);
+    }
+
+    for (const item of entries ?? []) {
+      const fullPath = `${prefix}/${item.name}`;
+      if (item.id) {
+        paths.add(fullPath);
+      } else {
+        await walk(fullPath);
+      }
+    }
+  }
+
+  await walk(userId);
+  return Array.from(paths);
+}
 
 async function listAllUserStoragePaths(
   admin: SupabaseClient,
@@ -130,6 +163,23 @@ export async function POST() {
           {
             ok: false,
             error: `Failed to delete stored media files: ${removeErr.message}`,
+          },
+          { status: 500 }
+        );
+      }
+    }
+
+    const audioPaths = await listBucketPaths(admin, DIARY_AUDIO_BUCKET, user.id);
+    if (audioPaths.length > 0) {
+      const { error: removeAudioErr } = await admin.storage
+        .from(DIARY_AUDIO_BUCKET)
+        .remove(audioPaths);
+
+      if (removeAudioErr) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Failed to delete stored audio files: ${removeAudioErr.message}`,
           },
           { status: 500 }
         );

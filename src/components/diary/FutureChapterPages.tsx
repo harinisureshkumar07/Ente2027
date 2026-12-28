@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useDiary } from "@/src/lib/diary-store";
 import { resizeImageFileToDataUrl } from "@/src/lib/image-resize";
 import type { ChapterSectionKey } from "@/src/types/database";
+import { MyMusicWorldPage } from "./MyMusicWorldPage";
 
 function useChapterHelpers(
   sectionKey: ChapterSectionKey,
@@ -1162,81 +1163,7 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 33) {
-    const songTitles = lu.getArray("music_songs", 6);
-    return (
-      <div className="relative h-full min-h-[780px] bg-[#173F70] p-5 sm:p-6 flex flex-col overflow-hidden">
-        {/* Top-left vinyl + guitar & top-right music staff */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/little-universe/decorations/vinyl-record-illustration.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute top-0 left-0 w-20 h-auto object-contain z-10"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/little-universe/ui_elements/music-staff-note-decoration.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute top-2 right-0 w-36 h-auto object-contain opacity-80"
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/little-universe/decorations/torn-vintage-newspaper-strip.png"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-44 h-auto object-contain opacity-90"
-        />
-
-        <div className="flex items-center justify-end mb-3 relative z-10 pr-2">
-          <h3 className="font-aladin text-[28px] text-[#FFF5E3]">
-            My Music World
-          </h3>
-        </div>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10 pb-8">
-          {[0, 1, 2, 3, 4, 5].map((idx) => (
-            <div
-              key={`mus-${idx}`}
-              className="group relative rounded-xl bg-white p-2 shadow-lg flex flex-col"
-            >
-              <ChapterPhotoButton
-                url={lu.getPhotoUrl(`music_photo_0${idx + 1}`)}
-                label={`Song cover ${idx + 1}`}
-                onUpload={(f) => lu.uploadPhoto(`music_photo_0${idx + 1}`, f)}
-                onRemove={() => lu.removePhoto(`music_photo_0${idx + 1}`)}
-                className="w-full aspect-square rounded-md bg-[#1B325E]"
-              />
-              <div className="mt-1.5 flex items-center gap-1">
-                <input
-                  type="text"
-                  value={songTitles[idx]}
-                  onFocus={lu.requestAuth}
-                  onChange={(e) =>
-                    lu.setArrayItem("music_songs", 6, idx, e.target.value)
-                  }
-                  placeholder="Song name..."
-                  aria-label={`Music World song ${idx + 1}`}
-                  className="w-full text-[10.5px] font-semibold text-[#173F70] placeholder:text-[#7A7A7A] bg-transparent focus:outline-none text-center"
-                />
-                {songTitles[idx] && (
-                  <button
-                    type="button"
-                    onClick={() => lu.setArrayItem("music_songs", 6, idx, "")}
-                    aria-label={`Clear song ${idx + 1}`}
-                    className="text-[11px] font-bold text-[#682412]/60 hover:text-[#682412] opacity-0 group-hover:opacity-100 cursor-pointer"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              <div className="mt-1 text-[10px] text-[#173F70]/70 text-center select-none">
-                ≡ &nbsp; ↺ &nbsp; ⏮ ▶ ⏭ &nbsp; 🔀
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <MyMusicWorldPage />;
   }
 
   if (page === 34) {

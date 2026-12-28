@@ -14,11 +14,13 @@ import { createClient } from "@/src/lib/supabase/client";
 import {
   clearChapterPhotoSlot,
   clearMonthPhotoSlot,
+  clearMusicTrackAudio,
   clearProfileAvatar,
   clearSlotImage,
   loadAuthenticatedDiary,
   replaceChapterPhotoSlot,
   replaceMonthPhotoSlot,
+  replaceMusicTrackAudio,
   replaceProfileAvatar,
   replaceSlotImage,
   saveChapterEntryData,
@@ -26,6 +28,7 @@ import {
   saveMonthEntryText,
   saveSlotText,
   updateProfileText,
+  type LoadedMusicTrack,
 } from "@/src/lib/supabase/diary-api";
 import {
   FREE_STORAGE_QUOTA_BYTES,
@@ -113,6 +116,7 @@ export interface DiaryPagesData {
     string,
     { url: string | null; mediaId: string | null; storagePath: string | null }
   >;
+  musicTracks: Record<number, LoadedMusicTrack>;
 }
 
 export type AuthStatus = "loading" | "authenticated" | "guest" | "logged_out";
@@ -207,6 +211,7 @@ function createDefaultPages(): DiaryPagesData {
       year_lived: {},
     },
     chapterPhotos: {},
+    musicTracks: {},
   };
 }
 
@@ -271,6 +276,8 @@ interface DiaryContextValue {
     sectionKey: ChapterSectionKey,
     slotKey: string
   ) => Promise<AuthResult>;
+  uploadMusicTrack: (slotIndex: number, file: File) => Promise<AuthResult>;
+  clearMusicTrack: (slotIndex: number) => Promise<AuthResult>;
   updateUserProfile: (patch: { fullName?: string; bio?: string }) => Promise<AuthResult>;
   uploadAvatar: (file: File) => Promise<AuthResult>;
   clearAvatar: () => Promise<AuthResult>;
@@ -606,6 +613,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         loaded.chapterEntries,
         loaded.chapterPhotos
       );
+      mapped.musicTracks = loaded.musicTracks;
       if (loaded.chapterEntries.length === 0) {
         const localChapters = readLocalChapters(authUser.id);
         (["unfiltered_mind", "little_universe", "year_lived"] as const).forEach(
@@ -1461,6 +1469,90 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     [authStatus, bookId, currentPage, supabase, requestGuestAuth]
   );
 
+  const uploadMusicTrack = useCallback(
+    async (slotIndex: number, file: File): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !user.id || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to upload music tracks." };
+      }
+      const prevTrack = pagesRef.current.musicTracks[slotIndex];
+      try {
+        const uploaded = await replaceMusicTrackAudio({
+          supabase,
+          userId: user.id,
+          bookId,
+          slotIndex,
+          file,
+          previousStoragePath: prevTrack?.storagePath ?? null,
+        });
+        setPages((prev) => ({
+          ...prev,
+          musicTracks: {
+            ...prev.musicTracks,
+            [slotIndex]: uploaded,
+          },
+        }));
+        setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
+        return { ok: true };
+      } catch (err) {
+        const msg = handleUploadError(err, "Failed to upload MP3 track.");
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [
+      authStatus,
+      user.id,
+      bookId,
+      currentPage,
+      supabase,
+      requestGuestAuth,
+      handleUploadError,
+      refreshStorageUsageForUser,
+    ]
+  );
+
+  const clearMusicTrack = useCallback(
+    async (slotIndex: number): Promise<AuthResult> => {
+      if (authStatus !== "authenticated" || !user.id || !bookId) {
+        requestGuestAuth(currentPage);
+        return { ok: false, error: "Please sign in to remove music tracks." };
+      }
+      const prevTrack = pagesRef.current.musicTracks[slotIndex];
+      try {
+        await clearMusicTrackAudio({
+          supabase,
+          bookId,
+          slotIndex,
+          previousStoragePath: prevTrack?.storagePath ?? null,
+        });
+        setPages((prev) => {
+          const nextTracks = { ...prev.musicTracks };
+          delete nextTracks[slotIndex];
+          return { ...prev, musicTracks: nextTracks };
+        });
+        setSaveError(null);
+        void refreshStorageUsageForUser(user.id);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to remove audio track.";
+        setSaveError(msg);
+        return { ok: false, error: msg };
+      }
+    },
+    [
+      authStatus,
+      user.id,
+      bookId,
+      currentPage,
+      supabase,
+      requestGuestAuth,
+      refreshStorageUsageForUser,
+    ]
+  );
+
   const updateUserProfile = useCallback(
     async (patch: {
       fullName?: string;
@@ -1793,6 +1885,8 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         updateChapterField,
         uploadChapterPhoto,
         clearChapterPhoto,
+        uploadMusicTrack,
+        clearMusicTrack,
         updateUserProfile,
         uploadAvatar,
         clearAvatar,
