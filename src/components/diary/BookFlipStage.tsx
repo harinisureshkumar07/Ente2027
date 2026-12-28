@@ -34,7 +34,7 @@ export function getSpreadLeafSurface(p: number, side: "left" | "right"): string 
   }
   const chapterColors: Record<number, string> = {
     29: "bg-[#38422C]",
-    30: "bg-[#23335A]",
+    30: "bg-[#253560]",
     31: "bg-[#4B4C1E]",
     32: "bg-[#4A1922]",
     33: "bg-[#13294B]",

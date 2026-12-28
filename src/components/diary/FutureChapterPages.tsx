@@ -340,129 +340,123 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 30) {
     const words = um.getArray("always_on_repeat_jz", 6);
-    const storedSongs = um.getArray("always_on_repeat_songs", 0);
-    const songs = storedSongs.length > 0 ? storedSongs : Array<string>(6).fill("");
-
-    const addSong = () => {
-      um.setArray("always_on_repeat_songs", [...songs, ""]);
-    };
-
-    const removeSong = (idx: number) => {
-      if (songs.length <= 1) {
-        um.setArray("always_on_repeat_songs", [""]);
-        return;
-      }
-      um.setArray(
-        "always_on_repeat_songs",
-        songs.filter((_, i) => i !== idx)
-      );
-    };
+    const pillCoords = [
+      { left: 53, top: 118 },
+      { left: 284, top: 118 },
+      { left: 85, top: 176 },
+      { left: 320, top: 176 },
+      { left: 53, top: 234 },
+      { left: 288, top: 234 },
+    ];
 
     return (
-      <div className="relative h-full min-h-[780px] bg-[#173F70] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
-        {/* Top-right gold sparkles */}
+      <div className="relative h-full min-h-[780px] bg-[#253560] overflow-hidden">
+        {/* Bottom-left curved blue lines */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/decorations/gold-sparkle-pair-decoration.png"
+          src="/assets/unfiltered-mind/always-on-repeat/decoration_2.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute top-3 right-0 w-24 h-auto object-contain"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-36 h-auto object-contain opacity-65"
+        />
+        {/* Bottom-right curved blue lines */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/always-on-repeat/decoration_2.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-40 h-auto object-contain opacity-65 -scale-x-100"
+        />
+        {/* Top-right golden sparkles */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/always-on-repeat/decoration_1.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute top-0 right-0 w-28 h-auto object-contain"
         />
 
-        <div className="relative z-10">
+        {/* Original heading artwork */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/always-on-repeat/heading.png"
+          alt="Always on ரிப்பீட்டு !!"
+          style={{ left: "54px", top: "32px" }}
+          className="pointer-events-none select-none absolute h-[34px] w-auto object-contain z-10"
+        />
+
+        {/* Subtitle: words here.. */}
+        <p
+          style={{ left: "54px", top: "78px" }}
+          className="absolute z-10 text-[18px] italic font-semibold text-[#E8AD35]"
+        >
+          words here..
+        </p>
+
+        {/* Six staggered repeated-word input pills (216 x 41) */}
+        {pillCoords.map((pos, i) => (
+          <div
+            key={`rw-${i}`}
+            style={{
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              width: "216px",
+              height: "41px",
+            }}
+            className="absolute z-10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/unfiltered-mind/always-on-repeat/input_pill.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            {/* Mask baked-in sample text and render live editable input */}
+            <div className="absolute inset-y-[5px] left-[22px] right-[28px] bg-white flex items-center">
+              <input
+                type="text"
+                value={words[i]}
+                onFocus={um.requestAuth}
+                onChange={(e) =>
+                  um.setArrayItem("always_on_repeat_jz", 6, i, e.target.value)
+                }
+                placeholder={
+                  i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"
+                }
+                aria-label={`Word on repeat ${i + 1}`}
+                className="w-full bg-transparent text-[12px] font-medium text-[#25231F] underline underline-offset-2 placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none"
+              />
+            </div>
+          </div>
+        ))}
+
+        {/* Section 2 Heading */}
+        <p
+          style={{ left: "50px", top: "312px" }}
+          className="absolute z-10 text-[18px] italic font-semibold text-[#E8AD35]"
+        >
+          A Space for Your Mind&apos;s Repeats
+        </p>
+
+        {/* Large cream writing panel (466 x 361 scaled cleanly to 466 x 396) */}
+        <div
+          style={{
+            left: "50px",
+            top: "346px",
+            width: "466px",
+            height: "396px",
+          }}
+          className="absolute z-10"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/assets/unfiltered-mind/decorations/always-on-my-mind-heading-strip.png"
-            alt="Always on repeat"
-            className="h-7 w-auto object-contain"
+            src="/assets/unfiltered-mind/always-on-repeat/writing_panel.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none w-full h-full object-fill"
           />
-
-          {/* Section 1: Jz Typing (words here..) */}
-          <p className="text-[12px] italic text-[#E8AD35] mt-3 mb-2">
-            words here..
-          </p>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-            {words.map((w, i) => (
-              <div
-                key={`rw-${i}`}
-                className={`relative rounded-full bg-white border border-[#25231F] px-3.5 py-1.5 shadow-[3px_3px_0_#0D2444] ${
-                  i % 2 === 1 ? "translate-y-0.5" : ""
-                } ${i === 2 || i === 3 ? "translate-x-2" : ""}`}
-              >
-                <input
-                  type="text"
-                  value={w}
-                  onFocus={um.requestAuth}
-                  onChange={(e) =>
-                    um.setArrayItem("always_on_repeat_jz", 6, i, e.target.value)
-                  }
-                  placeholder={
-                    i === 0 ? "Enadhu idhu - ahaaan" : "Innum repeat aagudha?"
-                  }
-                  aria-label={`Word on repeat ${i + 1}`}
-                  className="w-full bg-transparent text-[11px] font-medium text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none"
-                />
-              </div>
-            ))}
-          </div>
-
-          {/* Section 2: Songs */}
-          <div className="flex items-center justify-between mt-4 mb-2">
-            <p className="text-[12px] italic text-[#E8AD35]">Songs here..</p>
-            <button
-              type="button"
-              onClick={addSong}
-              className="rounded-full bg-[#E8AD35] px-2.5 py-0.5 text-[10px] font-bold text-[#25231F] hover:bg-[#F3BC4A] transition-colors cursor-pointer"
-            >
-              + Add song
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 max-h-[168px] overflow-y-auto pr-1">
-            {songs.map((s, i) => (
-              <div
-                key={`rs-${i}`}
-                className="group relative flex items-center gap-1.5 rounded-full bg-white border border-[#25231F] px-3 py-1.5 shadow-[3px_3px_0_#0D2444]"
-              >
-                <input
-                  type="text"
-                  value={s}
-                  onFocus={um.requestAuth}
-                  onChange={(e) =>
-                    um.setArrayItem(
-                      "always_on_repeat_songs",
-                      songs.length,
-                      i,
-                      e.target.value
-                    )
-                  }
-                  placeholder={
-                    i === 0 ? "song name here.." : "Currently stuck on loop?"
-                  }
-                  aria-label={`Song on repeat ${i + 1}`}
-                  className="w-full bg-transparent text-[11px] font-medium text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none"
-                />
-                {songs.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeSong(i)}
-                    aria-label={`Remove song ${i + 1}`}
-                    className="text-[12px] font-bold text-[#682412]/60 hover:text-[#682412] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Section 3: Writing Space */}
-        <div className="relative z-10 mt-3">
-          <p className="text-[13px] italic text-[#E8AD35] mb-1.5">
-            A Space for Your Mind&apos;s Repeats
-          </p>
           <textarea
-            rows={4}
             value={um.getText("always_on_repeat_writing")}
             onFocus={um.requestAuth}
             onChange={(e) =>
@@ -470,7 +464,7 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
             }
             placeholder="Drop it here.."
             aria-label="A Space for Your Mind's Repeats"
-            className="w-full rounded-[20px] bg-[#FFF5E3] border-2 border-[#6F7440] p-3.5 text-[13px] leading-5 text-[#25231F] placeholder:text-[#7A7A7A] focus:outline-none resize-none"
+            className="absolute inset-x-7 top-6 bottom-7 bg-transparent text-[13.5px] leading-6 text-[#25231F] placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none resize-none overflow-y-auto"
           />
         </div>
       </div>
