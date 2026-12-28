@@ -45,7 +45,7 @@ export function getSpreadLeafSurface(p: number, side: "left" | "right"): string 
     38: side === "left" ? "bg-[#7892B5]" : "bg-[#1F355E]",
     39: "bg-[#642614]",
     40: side === "right" ? "bg-[#3B4429]" : "bg-[#38422C]",
-    41: "bg-[#A74423]",
+    41: side === "left" ? "bg-[#B54B23]" : "bg-[#A74423]",
     42: "bg-[#5E2813]",
   };
   if (chapterColors[p]) return chapterColors[p];

@@ -918,50 +918,97 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
 
   if (page === 41) {
     const unexpected = yl.getArray("unexpected_things", 5);
+    const bubbleCoords = [
+      { left: 68, top: 102 },
+      { left: 248, top: 214 },
+      { left: 68, top: 356 },
+      { left: 248, top: 468 },
+      { left: 56, top: 610 },
+    ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#A84622] p-6 sm:p-7 flex flex-col justify-between overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#B54B23] overflow-hidden">
+        {/* Upper-right botanical decoration (79 x 180) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/year-lived/decorations/olive-leaf-decoration.png"
+          src="/assets/year-lived/things-i-didnt-expect/decoration_1.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 left-0 w-28 h-auto object-contain opacity-60"
+          className="pointer-events-none select-none absolute top-0 right-0 w-[79px] h-[180px] object-contain"
         />
-        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
-          Things I didn&apos;t expect
-        </h3>
-        <div className="flex flex-col gap-3 flex-1 justify-center z-10">
-          {unexpected.map((val, idx) => (
-            <div
-              key={`unexp-${idx}`}
-              className={`relative w-[76%] rounded-[16px] bg-white border-2 border-[#25231F] px-4 py-2.5 shadow-md ${
-                idx % 2 === 1 ? "self-end" : "self-start"
-              }`}
-            >
-              <input
-                type="text"
-                value={val}
-                onFocus={yl.requestAuth}
-                onChange={(e) =>
-                  yl.setArrayItem("unexpected_things", 5, idx, e.target.value)
-                }
-                placeholder="Ennachu?"
-                aria-label={`Unexpected thing ${idx + 1}`}
-                className="w-full bg-transparent text-[13px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2.5 left-5 w-4 h-4 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
-              />
-            </div>
-          ))}
-        </div>
+        {/* Middle-left botanical decoration (92 x 261) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/year-lived/stickers/friends-hugging-character-sticker.png"
+          src="/assets/year-lived/things-i-didnt-expect/decoration_2.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-1 w-40 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute left-0 top-[185px] w-[92px] h-[261px] object-contain"
+        />
+        {/* Bottom-left botanical decoration (62 x 83) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/things-i-didnt-expect/decoration_3.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-[62px] h-[83px] object-contain"
+        />
+        {/* Bottom-right botanical decoration (182 x 281) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/things-i-didnt-expect/decoration_4.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[182px] h-[281px] object-contain"
+        />
+
+        {/* Original heading artwork (249 x 34) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/things-i-didnt-expect/heading.png"
+          alt="Things I didn't expect"
+          style={{ left: "52px", top: "28px", width: "249px", height: "34px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* Five alternating staggered speech bubbles (296 x 123) */}
+        {bubbleCoords.map((pos, idx) => (
+          <div
+            key={`unexp-${idx}`}
+            style={{
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              width: "296px",
+              height: "123px",
+            }}
+            className="absolute z-10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/year-lived/things-i-didnt-expect/speech_bubble.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            <textarea
+              value={unexpected[idx] ?? ""}
+              onFocus={yl.requestAuth}
+              onChange={(e) =>
+                yl.setArrayItem("unexpected_things", 5, idx, e.target.value)
+              }
+              placeholder="Ennachu?"
+              aria-label={`Unexpected thing ${idx + 1}`}
+              className="absolute top-[14px] left-[16px] right-[20px] bottom-[38px] bg-transparent text-[12px] leading-[1.4] text-[#25231F] placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none resize-none overflow-y-auto"
+            />
+          </div>
+        ))}
+
+        {/* Bottom-right character sticker (255 x 180) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/things-i-didnt-expect/sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[255px] h-[180px] object-contain z-20"
         />
       </div>
     );
