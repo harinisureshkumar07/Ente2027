@@ -253,6 +253,8 @@ interface DiaryContextValue {
   storageLimitPrompt: { usedBytes: number; quotaBytes: number } | null;
   dismissStorageLimitPrompt: () => void;
   refreshStorageUsage: () => Promise<void>;
+  passwordRecoveryOpen: boolean;
+  dismissPasswordRecovery: () => void;
   setCurrentPage: (page: number) => void;
   updatePages: (updater: (prev: DiaryPagesData) => DiaryPagesData) => void;
   updateMonth: (monthIndex: number, patch: Partial<MonthMemory>) => void;
@@ -508,6 +510,11 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     usedBytes: number;
     quotaBytes: number;
   } | null>(null);
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false);
+
+  const dismissPasswordRecovery = useCallback(() => {
+    setPasswordRecoveryOpen(false);
+  }, []);
 
   const dismissStorageLimitPrompt = useCallback(() => {
     setStorageLimitPrompt(null);
@@ -654,6 +661,32 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     // Restore harmless UI page preference asynchronously (never user/diary data)
     const prefTimer = window.setTimeout(() => {
       try {
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = params.get("code");
+        if (codeParam && window.location.pathname === "/") {
+          const nextSuffix = params.has("next")
+            ? ""
+            : `&next=${encodeURIComponent("/?resetPassword=1")}`;
+          window.location.replace(
+            `/auth/callback${window.location.search}${nextSuffix}`
+          );
+          return;
+        }
+        if (
+          params.get("resetPassword") === "1" ||
+          window.location.hash.includes("type=recovery")
+        ) {
+          setPasswordRecoveryOpen(true);
+          if (params.get("resetPassword") === "1") {
+            params.delete("resetPassword");
+            const qs = params.toString();
+            window.history.replaceState(
+              {},
+              "",
+              qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+            );
+          }
+        }
         const saved = window.localStorage.getItem(PAGE_PREF_KEY);
         if (saved) {
           const parsed = Number(saved);
@@ -670,7 +703,10 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (
+      if (event === "PASSWORD_RECOVERY") {
+        setPasswordRecoveryOpen(true);
+        void hydrateFromSession();
+      } else if (
         event === "SIGNED_IN" ||
         event === "TOKEN_REFRESHED" ||
         event === "USER_UPDATED"
@@ -1733,8 +1769,8 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       if (!cleanEmail || !cleanEmail.includes("@")) {
         return { ok: false, error: "Enter your registered email address." };
       }
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-        "/auth?mode=reset"
+      const redirectTo = `${window.location.origin}/auth/callback?type=recovery&next=${encodeURIComponent(
+        "/?resetPassword=1"
       )}`;
       const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo,
@@ -1877,6 +1913,8 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         storageLimitPrompt,
         dismissStorageLimitPrompt,
         refreshStorageUsage,
+        passwordRecoveryOpen,
+        dismissPasswordRecovery,
         setCurrentPage,
         updatePages,
         updateMonth,

@@ -13,6 +13,7 @@ import { useDiary } from "@/src/lib/diary-store";
 import { HeroCoupleArtwork, QuillFeatherArtwork } from "@/src/components/ui/Artwork";
 import { EnteFooter, TopNav } from "@/src/components/ui/Chrome";
 import { EnteButton } from "@/src/components/ui/EnteButton";
+import { EnteInput } from "@/src/components/ui/EnteInput";
 import { SingleSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
 import {
   ChevronLeftIcon,
@@ -41,9 +42,17 @@ export function DiaryHome() {
     dismissGuestAuth,
     storageLimitPrompt,
     dismissStorageLimitPrompt,
+    passwordRecoveryOpen,
+    dismissPasswordRecovery,
+    resetPassword,
     saveError,
     clearSaveError,
   } = useDiary();
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState(false);
+  const [isUpdatingPw, setIsUpdatingPw] = useState(false);
   const [previewUpcoming, setPreviewUpcoming] =
     useState<DiaryModuleMeta | null>(null);
   const [showPageDrawer, setShowPageDrawer] = useState(false);
@@ -541,6 +550,126 @@ export function DiaryHome() {
                 >
                   Keep browsing as guest
                 </button>
+              </div>
+            </SingleSpiralNotebook>
+          </div>
+        </div>
+      )}
+
+      {passwordRecoveryOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px] p-4 sm:p-6 no-print"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="relative w-full max-w-[430px] pl-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <SingleSpiralNotebook compact ringsCount={11}>
+              <button
+                type="button"
+                onClick={dismissPasswordRecovery}
+                aria-label="Close password reset dialog"
+                className="absolute right-5 top-4 w-8 h-8 rounded-full text-[#682412] hover:bg-[#682412]/10 flex items-center justify-center text-[20px] font-semibold cursor-pointer"
+              >
+                ×
+              </button>
+
+              <div className="py-3">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#B95023] uppercase text-center">
+                  Account Recovery
+                </p>
+                <h2 className="font-aladin text-[30px] leading-tight text-[#682412] mt-1 text-center">
+                  Change Password
+                </h2>
+                <p className="text-[13px] text-[#3B462E] mt-1.5 text-center leading-5">
+                  Enter a new password for your Ente &rsquo;27 account.
+                </p>
+
+                {pwSuccess ? (
+                  <div className="mt-5 text-center">
+                    <div className="rounded-xl bg-[#EDF7ED] border border-[#2E7D32]/30 px-4 py-3 text-[13px] font-medium text-[#1B5E20]">
+                      Password updated successfully!
+                    </div>
+                    <EnteButton
+                      type="button"
+                      variant="primary"
+                      fullWidth
+                      className="mt-4"
+                      onClick={() => {
+                        setPwSuccess(false);
+                        setNewPassword("");
+                        setConfirmNewPassword("");
+                        dismissPasswordRecovery();
+                      }}
+                    >
+                      Continue to Diary
+                    </EnteButton>
+                  </div>
+                ) : (
+                  <form
+                    className="mt-5 flex flex-col gap-3.5"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setPwError(null);
+                      if (newPassword.length < 12) {
+                        setPwError("Use at least 12 characters.");
+                        return;
+                      }
+                      if (newPassword !== confirmNewPassword) {
+                        setPwError("Passwords do not match.");
+                        return;
+                      }
+                      setIsUpdatingPw(true);
+                      try {
+                        const res = await resetPassword(newPassword);
+                        if (!res.ok) {
+                          setPwError(
+                            res.error ?? "Unable to update password."
+                          );
+                          return;
+                        }
+                        setPwSuccess(true);
+                      } finally {
+                        setIsUpdatingPw(false);
+                      }
+                    }}
+                  >
+                    <EnteInput
+                      label="New Password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="At least 12 characters"
+                      required
+                    />
+                    <EnteInput
+                      label="Confirm New Password"
+                      type="password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      required
+                    />
+
+                    {pwError && (
+                      <p className="text-[12.5px] font-medium text-[#B42318]">
+                        {pwError}
+                      </p>
+                    )}
+
+                    <EnteButton
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      disabled={isUpdatingPw}
+                      className="mt-1"
+                    >
+                      {isUpdatingPw ? "Updating Password..." : "Update Password"}
+                    </EnteButton>
+                  </form>
+                )}
               </div>
             </SingleSpiralNotebook>
           </div>

@@ -12,7 +12,12 @@ function getSafeNextPath(rawNext: string | null): string {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = getSafeNextPath(searchParams.get("next"));
+  const type = searchParams.get("type");
+  const rawNext = getSafeNextPath(searchParams.get("next"));
+  const next =
+    type === "recovery" || rawNext === "/auth?mode=reset"
+      ? "/?resetPassword=1"
+      : rawNext;
   const errorDesc =
     searchParams.get("error_description") ?? searchParams.get("error");
 
