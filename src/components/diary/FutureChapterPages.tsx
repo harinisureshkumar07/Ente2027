@@ -1404,54 +1404,74 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 37) {
-    const walkNotes = lu.getArray("open_air_notes", 6);
+    const walkNotes = lu.getArray("open_air_notes", 5);
+    const bubbleCoords = [
+      { left: 92, top: 122 },
+      { left: 316, top: 214 },
+      { left: 94, top: 302 },
+      { left: 310, top: 398 },
+      { left: 94, top: 490 },
+    ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#965529] p-5 sm:p-6 flex flex-col overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#A77442] overflow-hidden">
+        {/* Original warm brown landscape, mountains and road background */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/little-universe/decorations/nit star sky 2.png"
+          src="/assets/little-universe/open-air-moments/background.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-overlay"
+          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover"
         />
-        <h3 className="font-aladin text-[28px] text-[#FFF5E3] relative z-10">
-          Open-air Moments
-        </h3>
-        <p className="text-[11px] italic text-[#FFF5E3]/85 mb-3 relative z-10">
-          Keep the memories of your peaceful walks alive
-        </p>
-        <div className="flex flex-col gap-2.5 flex-1 justify-center z-10">
-          {walkNotes.map((w, idx) => (
-            <div
-              key={`walk-${idx}`}
-              className={`relative w-[76%] rounded-[14px] bg-white border-2 border-[#25231F] px-3.5 py-2 shadow-md ${
-                idx % 2 === 1 ? "self-end" : "self-start"
-              }`}
-            >
-              <input
-                type="text"
-                value={w}
-                onFocus={lu.requestAuth}
-                onChange={(e) =>
-                  lu.setArrayItem("open_air_notes", 6, idx, e.target.value)
-                }
-                placeholder="Walk notes.."
-                aria-label={`Open-air note ${idx + 1}`}
-                className="w-full bg-transparent text-[12px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2 left-5 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
-              />
-            </div>
-          ))}
-        </div>
+
+        {/* Original heading and subline artwork (497 x 57) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/little-universe/decorations/travel-couple-illustration.png"
+          src="/assets/little-universe/open-air-moments/heading_subline.png"
+          alt="Open-air Moments — Keep the memories of your peaceful walks alive"
+          style={{ left: "44px", top: "28px", width: "497px", height: "57px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* Five alternating staggered speech bubbles (255 x 106) */}
+        {bubbleCoords.map((pos, idx) => (
+          <div
+            key={`walk-${idx}`}
+            style={{
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              width: "255px",
+              height: "106px",
+            }}
+            className="absolute z-10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/little-universe/open-air-moments/speech_bubble.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            <textarea
+              value={walkNotes[idx] ?? ""}
+              onFocus={lu.requestAuth}
+              onChange={(e) =>
+                lu.setArrayItem("open_air_notes", 5, idx, e.target.value)
+              }
+              placeholder="Walk notes.."
+              aria-label={`Open-air note ${idx + 1}`}
+              className="absolute top-[12px] left-[14px] right-[18px] bottom-[34px] bg-transparent text-[11.5px] leading-[1.35] text-[#25231F] placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none resize-none overflow-y-auto"
+            />
+          </div>
+        ))}
+
+        {/* Bottom-left character sticker (157 x 201) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/open-air-moments/sticker.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 left-2 w-32 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-[157px] h-[201px] object-contain z-20"
         />
       </div>
     );
