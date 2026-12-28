@@ -224,13 +224,31 @@ export async function POST() {
 
       const { error: rpcErr } = await supabase.rpc("delete_my_account");
       if (rpcErr) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: `Failed to delete account: ${rpcErr.message}`,
-          },
-          { status: 500 }
-        );
+        const isMissingRpc =
+          rpcErr.message.includes("Could not find the function") ||
+          rpcErr.code === "PGRST202";
+        if (!isMissingRpc) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Failed to delete account: ${rpcErr.message}`,
+            },
+            { status: 500 }
+          );
+        }
+
+        // Fallback if delete_my_account() SQL migration has not been run yet:
+        // delete all user-owned diary & profile records directly via RLS.
+        await supabase.from("diary_music_tracks").delete().eq("user_id", user.id);
+        await supabase.from("diary_chapter_photos").delete().eq("user_id", user.id);
+        await supabase.from("diary_chapter_entries").delete().eq("user_id", user.id);
+        await supabase.from("diary_month_photos").delete().eq("user_id", user.id);
+        await supabase.from("diary_month_entries").delete().eq("user_id", user.id);
+        await supabase.from("diary_slot_entries").delete().eq("user_id", user.id);
+        await supabase.from("diary_freeform_entries").delete().eq("user_id", user.id);
+        await supabase.from("diary_books").delete().eq("user_id", user.id);
+        await supabase.from("media_assets").delete().eq("user_id", user.id);
+        await supabase.from("profiles").delete().eq("id", user.id);
       }
 
       await supabase.auth.signOut();
