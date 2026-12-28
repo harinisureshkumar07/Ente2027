@@ -731,26 +731,77 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
   }
 
   if (page === 37) {
+    const storyFrames = [
+      { left: 28, top: 238, rot: 2, z: 10 },
+      { left: 162, top: 184, rot: -20, z: 20 },
+      { left: 298, top: 224, rot: 4, z: 10 },
+      { left: 410, top: 324, rot: -13, z: 20 },
+      { left: 26, top: 446, rot: -18, z: 10 },
+      { left: 148, top: 374, rot: -12, z: 10 },
+      { left: 256, top: 404, rot: 3, z: 20 },
+      { left: 368, top: 492, rot: 4, z: 10 },
+    ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#965529] p-5 sm:p-6 flex flex-col overflow-hidden">
-        <div className="flex items-start justify-between gap-2 mb-3 relative z-10">
-          <h3 className="font-aladin text-[26px] text-[#FFF5E3]">
-            Fvrt Instagram Stories
-          </h3>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/assets/little-universe/decorations/main-character-energy-heading.png"
-            alt="Main Character Energy"
-            className="w-28 h-auto object-contain"
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-3 flex-1 items-center relative z-10">
-          {[0, 1, 2, 3, 4, 5].map((idx) => (
+      <div className="relative h-full min-h-[780px] bg-[#965529] overflow-hidden">
+        {/* Left-edge decorative botanical illustration (216 x 636) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/instagram-stories/decoration_1.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-[216px] h-[636px] object-contain"
+        />
+
+        {/* Original heading artwork (267 x 34) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/instagram-stories/heading.png"
+          alt="Fvrt Instagram Stories"
+          style={{ left: "72px", top: "32px", width: "267px", height: "34px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* MAIN CHARACTER ENERGY sticker (206 x 273 scaled cleanly) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/little-universe/instagram-stories/sticker.png"
+          alt="Main Character Energy"
+          style={{ right: "14px", top: "18px", width: "178px" }}
+          className="pointer-events-none select-none absolute h-auto object-contain z-10"
+        />
+
+        {/* Eight irregular overlapping Instagram story frames (171 x 209 PNG) */}
+        {storyFrames.map((spec, idx) => (
+          <div
+            key={`ig-${idx}`}
+            style={{
+              left: `${spec.left}px`,
+              top: `${spec.top}px`,
+              width: "171px",
+              height: "209px",
+              transform: `rotate(${spec.rot}deg)`,
+              zIndex: spec.z,
+            }}
+            className="absolute select-none"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/little-universe/instagram-stories/story_frame.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            {/* Clickable inner grey photo area aligned to story_frame.png's +12deg tilt */}
             <div
-              key={`ig-${idx}`}
-              className={`bg-white p-1.5 pb-2.5 rounded-[2px] shadow-md ${
-                idx % 2 === 0 ? "-rotate-3" : "rotate-3"
-              }`}
+              style={{
+                top: "10.5%",
+                left: "16.5%",
+                width: "68.5%",
+                height: "64.5%",
+                transform: "rotate(12deg)",
+              }}
+              className="absolute overflow-hidden"
             >
               <ChapterPhotoButton
                 url={lu.getPhotoUrl(`instagram_story_photo_0${idx + 1}`)}
@@ -761,16 +812,13 @@ export function FutureChapterLeftPage({ page }: { page: number }) {
                 onRemove={() =>
                   lu.removePhoto(`instagram_story_photo_0${idx + 1}`)
                 }
-                className="w-full aspect-[3/4]"
+                transparentEmpty
                 darkBg={false}
+                className="w-full h-full"
               />
-              <div className="mt-1 text-[9px] text-[#682412] flex justify-between px-0.5 select-none">
-                <span>♥ ○ ▽</span>
-                <span>🔖</span>
-              </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     );
   }
