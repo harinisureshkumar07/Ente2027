@@ -1059,55 +1059,83 @@ export function FutureChapterRightPage({ page }: { page: number }) {
   }
 
   if (page === 31) {
-    const bubbleKeys = [
-      "two_am_bubble_1",
-      "two_am_bubble_2",
-      "two_am_bubble_3",
-      "two_am_bubble_4",
-      "two_am_bubble_5",
-      "two_am_bubble_6",
+    const bubbleSpecs = [
+      { key: "two_am_bubble_1", left: 33, top: 122 },
+      { key: "two_am_bubble_2", left: 302, top: 207 },
+      { key: "two_am_bubble_3", left: 35, top: 303 },
+      { key: "two_am_bubble_4", left: 297, top: 390 },
+      { key: "two_am_bubble_5", left: 37, top: 524 },
+      { key: "two_am_bubble_6", left: 293, top: 614 },
     ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#4B4C1E] p-6 sm:p-7 flex flex-col overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#424616] overflow-hidden">
+        {/* Upper-right botanical decoration (70 x 100) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/unfiltered-mind/decorations/olive-leaf-corner-decoration.png"
+          src="/assets/unfiltered-mind/two-am-thoughts/decoration_1.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-0 w-36 h-auto object-contain opacity-50"
+          className="pointer-events-none select-none absolute top-0 right-0 w-[70px] h-[100px] object-contain"
         />
-        <h3 className="font-aladin text-[28px] text-[#FFF5E3] relative z-10">
-          2 AM Thoughts
-        </h3>
-        <p className="text-[11.5px] italic text-[#E8AD35] mb-3 relative z-10">
-          Random questions, sudden realisations, philosophical thoughts and
-          weird ideas that appear when you&apos;re trying to sleep.
-        </p>
-        <div className="relative z-10 flex flex-col gap-2.5 flex-1 justify-center">
-          {bubbleKeys.map((bKey, idx) => (
-            <div
-              key={bKey}
-              className={`relative w-[68%] rounded-[14px] bg-white border-2 border-[#25231F] px-3.5 py-2 shadow-[4px_4px_0_#26270E] ${
-                idx % 2 === 1 ? "self-end" : "self-start"
-              }`}
-            >
+        {/* Lower-left botanical decoration (218 x 230) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/two-am-thoughts/decoration_2.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 left-0 w-[218px] h-[230px] object-contain"
+        />
+        {/* Lower-right botanical decoration (139 x 243) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/two-am-thoughts/decoration_3.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[139px] h-[243px] object-contain"
+        />
+
+        {/* Original heading and subline artwork (418 x 67) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/unfiltered-mind/two-am-thoughts/heading_subline.png"
+          alt="2 AM Thoughts — Random questions, sudden realisations, philosophical thoughts and weird ideas that appear when you're trying to sleep."
+          style={{ left: "39px", top: "28px", width: "418px", height: "67px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* Six staggered speech-bubble inputs (256 x 106 each) */}
+        {bubbleSpecs.map((b, idx) => (
+          <div
+            key={b.key}
+            style={{
+              left: `${b.left}px`,
+              top: `${b.top}px`,
+              width: "256px",
+              height: "106px",
+            }}
+            className="absolute z-10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/unfiltered-mind/two-am-thoughts/speech_bubble.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            {/* Mask baked-in placeholder and render live editable textarea inside white bubble body */}
+            <div className="absolute top-[12px] left-[12px] right-[18px] bottom-[34px] bg-white rounded-[8px] px-1.5 py-1 flex">
               <textarea
-                rows={2}
-                value={um.getText(bKey)}
+                value={um.getText(b.key)}
                 onFocus={um.requestAuth}
-                onChange={(e) => um.setText(bKey, e.target.value)}
+                onChange={(e) => um.setText(b.key, e.target.value)}
                 placeholder="What random thought is keeping you awake?"
                 aria-label={`2 AM thought ${idx + 1}`}
-                className="w-full bg-transparent text-[11.5px] leading-snug text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline focus:outline-none resize-none"
-              />
-              {/* Speech bubble tail */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-2.5 left-5 w-4 h-4 bg-white border-r-2 border-b-2 border-[#25231F] rotate-45"
+                className="w-full h-full bg-transparent text-[11px] leading-[1.35] text-[#25231F] placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none resize-none overflow-y-auto"
               />
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     );
   }
