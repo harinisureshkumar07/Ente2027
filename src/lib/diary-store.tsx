@@ -10,7 +10,9 @@ import React, {
   useState,
 } from "react";
 import { TOTAL_ACTIVE_PAGES } from "@/src/lib/diary-modules";
+import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 import { createClient } from "@/src/lib/supabase/client";
+import { getSupabaseEnv } from "@/src/lib/supabase/env";
 import {
   clearChapterPhotoSlot,
   clearMonthPhotoSlot,
@@ -660,24 +662,42 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Restore harmless UI page preference asynchronously (never user/diary data)
     const prefTimer = window.setTimeout(() => {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const codeParam = params.get("code");
-        if (codeParam && window.location.pathname === "/") {
-          const nextSuffix = params.has("next")
-            ? ""
-            : `&next=${encodeURIComponent("/?resetPassword=1")}`;
-          window.location.replace(
-            `/auth/callback${window.location.search}${nextSuffix}`
-          );
-          return;
-        }
-        if (
-          params.get("resetPassword") === "1" ||
-          window.location.hash.includes("type=recovery")
-        ) {
-          setPasswordRecoveryOpen(true);
-          if (params.get("resetPassword") === "1") {
+      void (async () => {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const codeParam = params.get("code");
+          if (codeParam && window.location.pathname === "/") {
+            const nextSuffix = params.has("next")
+              ? ""
+              : `&next=${encodeURIComponent("/?resetPassword=1")}`;
+            window.location.replace(
+              `/auth/callback${window.location.search}${nextSuffix}`
+            );
+            return;
+          }
+
+          if (window.location.hash && window.location.hash.includes("type=recovery")) {
+            const hashParams = new URLSearchParams(
+              window.location.hash.replace(/^#/, "")
+            );
+            const accessToken = hashParams.get("access_token");
+            const refreshToken = hashParams.get("refresh_token");
+            if (accessToken && refreshToken) {
+              await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              });
+            }
+            setPasswordRecoveryOpen(true);
+            params.delete("resetPassword");
+            const qs = params.toString();
+            window.history.replaceState(
+              {},
+              "",
+              qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+            );
+          } else if (params.get("resetPassword") === "1") {
+            setPasswordRecoveryOpen(true);
             params.delete("resetPassword");
             const qs = params.toString();
             window.history.replaceState(
@@ -686,18 +706,23 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
               qs ? `${window.location.pathname}?${qs}` : window.location.pathname
             );
           }
-        }
-        const saved = window.localStorage.getItem(PAGE_PREF_KEY);
-        if (saved) {
-          const parsed = Number(saved);
-          if (Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_ACTIVE_PAGES) {
-            setCurrentPageState(parsed);
+
+          const saved = window.localStorage.getItem(PAGE_PREF_KEY);
+          if (saved) {
+            const parsed = Number(saved);
+            if (
+              Number.isInteger(parsed) &&
+              parsed >= 1 &&
+              parsed <= TOTAL_ACTIVE_PAGES
+            ) {
+              setCurrentPageState(parsed);
+            }
           }
+        } catch {
+          // ignore storage/hash errors
         }
-      } catch {
-        // ignore storage errors
-      }
-      void hydrateFromSession();
+        await hydrateFromSession();
+      })();
     }, 0);
 
     const {
@@ -1769,18 +1794,34 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       if (!cleanEmail || !cleanEmail.includes("@")) {
         return { ok: false, error: "Enter your registered email address." };
       }
-      const redirectTo = `${window.location.origin}/auth/callback?type=recovery&next=${encodeURIComponent(
-        "/?resetPassword=1"
-      )}`;
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo,
-      });
+      // Use implicit flow for recovery emails so the reset link works across
+      // different browsers and devices without requiring a PKCE code_verifier cookie.
+      const { supabaseUrl, supabasePublishableKey } = getSupabaseEnv();
+      const recoveryClient = createSupabaseJsClient(
+        supabaseUrl,
+        supabasePublishableKey,
+        {
+          auth: {
+            flowType: "implicit",
+            persistSession: false,
+            detectSessionInUrl: false,
+            autoRefreshToken: false,
+          },
+        }
+      );
+      const redirectTo = `${window.location.origin}/?resetPassword=1`;
+      const { error } = await recoveryClient.auth.resetPasswordForEmail(
+        cleanEmail,
+        {
+          redirectTo,
+        }
+      );
       if (error) {
         return { ok: false, error: error.message };
       }
       return { ok: true };
     },
-    [supabase]
+    []
   );
 
   const continueAsGuest = useCallback(() => {

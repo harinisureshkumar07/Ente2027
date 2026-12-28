@@ -27,6 +27,21 @@ export async function GET(request: Request) {
     return NextResponse.redirect(url);
   }
 
+  const tokenHash = searchParams.get("token_hash");
+  if (tokenHash && type) {
+    const supabase = await createClient();
+    const { error: otpErr } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type as "recovery" | "signup" | "invite" | "magiclink" | "email_change",
+    });
+    if (!otpErr) {
+      return NextResponse.redirect(`${origin}${next}`);
+    }
+    const url = new URL("/login", origin);
+    url.searchParams.set("error", otpErr.message);
+    return NextResponse.redirect(url);
+  }
+
   if (code) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);

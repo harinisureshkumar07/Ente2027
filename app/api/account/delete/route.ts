@@ -132,70 +132,108 @@ export async function POST() {
 
     const serviceKey =
       process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceKey) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Account deletion is not configured on the server yet (missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY).",
+
+    if (serviceKey) {
+      const { supabaseUrl } = getSupabaseEnv();
+      const admin = createSupabaseAdminClient(supabaseUrl, serviceKey, {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
         },
-        { status: 500 }
-      );
-    }
+      });
 
-    const { supabaseUrl } = getSupabaseEnv();
-    const admin = createSupabaseAdminClient(supabaseUrl, serviceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    });
+      // 1. Delete all private Storage objects for this user first
+      const storagePaths = await listAllUserStoragePaths(admin, user.id);
+      if (storagePaths.length > 0) {
+        const { error: removeErr } = await admin.storage
+          .from(DIARY_MEDIA_BUCKET)
+          .remove(storagePaths);
 
-    // 1. Delete all private Storage objects for this user first
-    const storagePaths = await listAllUserStoragePaths(admin, user.id);
-    if (storagePaths.length > 0) {
-      const { error: removeErr } = await admin.storage
-        .from(DIARY_MEDIA_BUCKET)
-        .remove(storagePaths);
+        if (removeErr) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Failed to delete stored media files: ${removeErr.message}`,
+            },
+            { status: 500 }
+          );
+        }
+      }
 
-      if (removeErr) {
+      const audioPaths = await listBucketPaths(admin, DIARY_AUDIO_BUCKET, user.id);
+      if (audioPaths.length > 0) {
+        const { error: removeAudioErr } = await admin.storage
+          .from(DIARY_AUDIO_BUCKET)
+          .remove(audioPaths);
+
+        if (removeAudioErr) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Failed to delete stored audio files: ${removeAudioErr.message}`,
+            },
+            { status: 500 }
+          );
+        }
+      }
+
+      // 2. Delete the authenticated user (cascades profiles, diary_books, entries, and media_assets)
+      const { error: deleteUserErr } = await admin.auth.admin.deleteUser(user.id);
+      if (deleteUserErr) {
         return NextResponse.json(
           {
             ok: false,
-            error: `Failed to delete stored media files: ${removeErr.message}`,
+            error: `Failed to delete account: ${deleteUserErr.message}`,
           },
           { status: 500 }
         );
       }
-    }
+    } else {
+      // Fallback: use authenticated user client + SECURITY DEFINER delete_my_account() RPC
+      const mediaPaths = await listAllUserStoragePaths(supabase, user.id);
+      if (mediaPaths.length > 0) {
+        const { error: removeErr } = await supabase.storage
+          .from(DIARY_MEDIA_BUCKET)
+          .remove(mediaPaths);
+        if (removeErr) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Failed to delete stored media files: ${removeErr.message}`,
+            },
+            { status: 500 }
+          );
+        }
+      }
 
-    const audioPaths = await listBucketPaths(admin, DIARY_AUDIO_BUCKET, user.id);
-    if (audioPaths.length > 0) {
-      const { error: removeAudioErr } = await admin.storage
-        .from(DIARY_AUDIO_BUCKET)
-        .remove(audioPaths);
+      const audioPaths = await listBucketPaths(supabase, DIARY_AUDIO_BUCKET, user.id);
+      if (audioPaths.length > 0) {
+        const { error: removeAudioErr } = await supabase.storage
+          .from(DIARY_AUDIO_BUCKET)
+          .remove(audioPaths);
+        if (removeAudioErr) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Failed to delete stored audio files: ${removeAudioErr.message}`,
+            },
+            { status: 500 }
+          );
+        }
+      }
 
-      if (removeAudioErr) {
+      const { error: rpcErr } = await supabase.rpc("delete_my_account");
+      if (rpcErr) {
         return NextResponse.json(
           {
             ok: false,
-            error: `Failed to delete stored audio files: ${removeAudioErr.message}`,
+            error: `Failed to delete account: ${rpcErr.message}`,
           },
           { status: 500 }
         );
       }
-    }
 
-    // 2. Delete the authenticated user (cascades profiles, diary_books, entries, and media_assets)
-    const { error: deleteUserErr } = await admin.auth.admin.deleteUser(user.id);
-    if (deleteUserErr) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: `Failed to delete account: ${deleteUserErr.message}`,
-        },
-        { status: 500 }
-      );
+      await supabase.auth.signOut();
     }
 
     const response = NextResponse.json({ ok: true });
