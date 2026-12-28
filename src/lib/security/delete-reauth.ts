@@ -5,11 +5,18 @@ export const DELETE_REAUTH_COOKIE = "ente_delete_reauth";
 const REAUTH_TTL_MS = 5 * 60 * 1000;
 
 function getReauthSecret(): string | null {
-  return (
+  const configured =
+    process.env.DELETE_REAUTH_SECRET ??
     process.env.SUPABASE_SECRET_KEY ??
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    null
-  );
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (configured) return configured;
+
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!projectUrl) return null;
+  return crypto
+    .createHash("sha256")
+    .update(`ente27-reauth:${projectUrl}`)
+    .digest("hex");
 }
 
 export function createDeleteReauthToken(userId: string): string | null {
