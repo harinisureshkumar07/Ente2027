@@ -1585,40 +1585,90 @@ export function FutureChapterRightPage({ page }: { page: number }) {
 
   if (page === 40) {
     const achievements = yl.getArray("achievements", 10);
+    const boxCoords = [
+      { left: 52, top: 128 },
+      { left: 306, top: 128 },
+      { left: 52, top: 232 },
+      { left: 306, top: 232 },
+      { left: 52, top: 336 },
+      { left: 306, top: 336 },
+      { left: 52, top: 440 },
+      { left: 306, top: 440 },
+      { left: 52, top: 544 },
+      { left: 306, top: 544 },
+    ] as const;
+
     return (
-      <div className="relative h-full min-h-[780px] bg-[#3D482F] p-5 sm:p-6 flex flex-col overflow-hidden">
+      <div className="relative h-full min-h-[780px] bg-[#3B4429] overflow-hidden">
+        {/* Bottom curved olive lines decoration (583 x 443) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/year-lived/decorations/gold-sparkle-pair-decoration.png"
+          src="/assets/year-lived/ennaala-mudinjadhu/decoration_2.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute top-3 right-0 w-20 h-auto object-contain opacity-80"
+          className="pointer-events-none select-none absolute bottom-0 left-0 right-0 w-full h-auto object-contain opacity-85"
         />
-        <h3 className="font-aladin text-[28px] text-[#FFF5E3] mb-3 relative z-10">
-          Ennaala Mudinjadhu !!
-        </h3>
-        <div className="grid grid-cols-2 gap-3 z-10">
-          {achievements.map((val, idx) => (
-            <input
-              key={`ach-${idx}`}
-              type="text"
-              value={val}
-              onFocus={yl.requestAuth}
-              onChange={(e) =>
-                yl.setArrayItem("achievements", 10, idx, e.target.value)
-              }
-              placeholder={idx === 0 ? "Iphone vaangitenn" : "Drop here.."}
-              aria-label={`Achievement ${idx + 1}`}
-              className="h-14 rounded-[18px] bg-[#FFF5E3] border-2 border-[#25231F] px-3.5 text-[12px] text-[#25231F] placeholder:text-[#7A7A7A] placeholder:underline shadow-[3px_3px_0_#1D1A18] focus:outline-none"
-            />
-          ))}
-        </div>
+
+        {/* Top-right golden sparkles decoration (89 x 202) */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/year-lived/stickers/friends-character-duo-sticker.png"
+          src="/assets/year-lived/ennaala-mudinjadhu/decoration_1.png"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 right-2 w-40 h-auto object-contain z-20"
+          className="pointer-events-none select-none absolute top-10 right-0 w-[89px] h-[202px] object-contain z-10"
+        />
+
+        {/* Original heading artwork (263 x 34) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/ennaala-mudinjadhu/heading.png"
+          alt="Ennaala Mudinjadhu !!"
+          style={{ left: "52px", top: "44px", width: "263px", height: "34px" }}
+          className="pointer-events-none select-none absolute object-contain z-10"
+        />
+
+        {/* Ten achievement input boxes (238 x 79 each) */}
+        {boxCoords.map((pos, idx) => (
+          <div
+            key={`ach-${idx}`}
+            style={{
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              width: "238px",
+              height: "79px",
+            }}
+            className="absolute z-10"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/assets/year-lived/ennaala-mudinjadhu/input_box.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none w-full h-full object-contain"
+            />
+            {/* Mask baked-in sample text and render live editable textarea */}
+            <div className="absolute top-[10px] left-[18px] right-[26px] bottom-[16px] bg-white rounded-[8px] px-1.5 py-1 flex">
+              <textarea
+                value={achievements[idx]}
+                onFocus={yl.requestAuth}
+                onChange={(e) =>
+                  yl.setArrayItem("achievements", 10, idx, e.target.value)
+                }
+                placeholder={idx === 0 ? "Iphone vaangitenn" : "Drop here.."}
+                aria-label={`Achievement ${idx + 1}`}
+                className="w-full h-full bg-transparent text-[11.5px] leading-[1.35] text-[#25231F] placeholder:text-[#9E9E9E] placeholder:underline focus:outline-none resize-none overflow-y-auto"
+              />
+            </div>
+          </div>
+        ))}
+
+        {/* Bottom-right character duo sticker (247 x 122) */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/year-lived/ennaala-mudinjadhu/sticker.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[247px] h-[122px] object-contain z-20"
         />
       </div>
     );
