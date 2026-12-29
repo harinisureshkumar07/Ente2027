@@ -11,6 +11,7 @@ import {
 import "./globals.css";
 import { DiaryProvider } from "@/src/lib/diary-store";
 import { VercelAnalyticsGate } from "@/src/components/analytics/VercelAnalyticsGate";
+import { VisitorTracker } from "@/src/components/analytics/VisitorTracker";
 
 const afacadFlux = Afacad_Flux({
   subsets: ["latin"],
@@ -82,7 +83,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       ].join(" ")}
     >
       <body className="min-h-full flex flex-col bg-[var(--ente-canvas)] text-[var(--ente-ink)] font-sans selection:bg-[var(--ente-mustard)] selection:text-[var(--ente-ink)]">
-        <DiaryProvider>{children}</DiaryProvider>
+        <DiaryProvider>
+          {children}
+          <VisitorTracker />
+        </DiaryProvider>
         <VercelAnalyticsGate />
       </body>
     </html>

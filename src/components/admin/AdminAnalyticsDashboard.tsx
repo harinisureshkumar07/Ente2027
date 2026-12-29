@@ -8,6 +8,7 @@ import {
   getIstDateString,
   shiftIstDate,
   type AdminAnalyticsSummary,
+  type AdminVisitorAnalytics,
   type DateRangePreset,
 } from "@/src/lib/admin/types";
 
@@ -238,6 +239,8 @@ export function AdminAnalyticsDashboard({
   );
   const [customEnd, setCustomEnd] = useState(() => getIstDateString());
   const [summary, setSummary] = useState<AdminAnalyticsSummary | null>(null);
+  const [visitorAnalytics, setVisitorAnalytics] =
+    useState<AdminVisitorAnalytics | null>(null);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -254,6 +257,7 @@ export function AdminAnalyticsDashboard({
     const body = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       data?: AdminAnalyticsSummary;
+      visitorData?: AdminVisitorAnalytics | null;
       fetchedAt?: string;
       error?: string;
     };
@@ -262,6 +266,7 @@ export function AdminAnalyticsDashboard({
     }
     return {
       data: body.data,
+      visitorData: body.visitorData ?? null,
       fetchedAt: body.fetchedAt ?? new Date().toISOString(),
     };
   }, [preset, customStart, customEnd]);
@@ -272,6 +277,7 @@ export function AdminAnalyticsDashboard({
     try {
       const result = await fetchAnalyticsData();
       setSummary(result.data);
+      setVisitorAnalytics(result.visitorData);
       setFetchedAt(result.fetchedAt);
     } catch (err) {
       setError(
@@ -288,6 +294,7 @@ export function AdminAnalyticsDashboard({
       .then((result) => {
         if (cancelled) return;
         setSummary(result.data);
+        setVisitorAnalytics(result.visitorData);
         setFetchedAt(result.fetchedAt);
         setError(null);
         setLoading(false);
@@ -687,7 +694,246 @@ export function AdminAnalyticsDashboard({
               </div>
             </section>
 
-            {/* 5. Website Traffic Analytics (Vercel Web Analytics) */}
+            {/* 5. Anonymous Visitor Analytics */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-[14px] font-bold tracking-[0.14em] uppercase text-[#B95023]">
+                  Visitor Analytics (Anonymous Estimates)
+                </h2>
+                <span className="text-[12px] text-[#6B665C]">
+                  Session-based estimates · Zero IPs, GPS, or personal identifiers collected
+                </span>
+              </div>
+
+              {visitorAnalytics ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <MetricCard
+                      label="Total Website Visitors"
+                      value={visitorAnalytics.totalVisitors}
+                      badge="In Range"
+                      accent="brown"
+                      sublabel="Distinct session visits (estimates)"
+                    />
+                    <MetricCard
+                      label="Anonymous Guest Visits"
+                      value={visitorAnalytics.anonymousGuestVisits}
+                      badge="In Range"
+                      accent="mustard"
+                      sublabel="Browsed without signing in"
+                    />
+                    <MetricCard
+                      label="Total Page Views"
+                      value={visitorAnalytics.totalPageViews}
+                      badge="In Range"
+                      accent="olive"
+                      sublabel="Public pages (admin routes excluded)"
+                    />
+                    <MetricCard
+                      label="Guest-to-Signup Conversions"
+                      value={`${visitorAnalytics.signupConversions} (${visitorAnalytics.conversionRatePct}%)`}
+                      badge="In Range"
+                      accent="brown"
+                      sublabel="Guest sessions that registered"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <LineChartCard
+                      title="Visitor & Page View Trend"
+                      subtitle="Daily anonymous visitor sessions (IST)"
+                      points={visitorAnalytics.dailySeries.map((d) => ({
+                        date: d.date,
+                        value: d.visitors,
+                      }))}
+                      strokeColor="#682412"
+                      fillColor="rgba(104, 36, 18, 0.10)"
+                      emptyLabel="No visitor sessions recorded in this range yet."
+                    />
+
+                    {/* Hourly Visit Time Trend (IST) */}
+                    <div className="rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <div className="mb-3">
+                        <h3 className="text-[16px] font-bold text-[#682412]">
+                          Visit Time-of-Day Trend (IST)
+                        </h3>
+                        <p className="text-[12px] text-[#6B665C]">
+                          Hourly page views from 00:00 to 23:00 IST
+                        </p>
+                      </div>
+                      <div className="h-[180px] flex items-end gap-1 pt-4">
+                        {(() => {
+                          const maxHr = Math.max(
+                            1,
+                            ...visitorAnalytics.hourlyTrends.map((h) => h.pageViews)
+                          );
+                          return visitorAnalytics.hourlyTrends.map((h) => {
+                            const pct = Math.round((h.pageViews / maxHr) * 100);
+                            return (
+                              <div
+                                key={h.hour}
+                                className="flex-1 flex flex-col items-center justify-end h-full group"
+                                title={`${String(h.hour).padStart(2, "0")}:00 IST — ${h.pageViews} views`}
+                              >
+                                <div
+                                  className="w-full rounded-t bg-[#E1A336] group-hover:bg-[#B95023] transition-colors"
+                                  style={{
+                                    height: `${h.pageViews > 0 ? Math.max(6, pct) : 2}%`,
+                                    opacity: h.pageViews > 0 ? 1 : 0.2,
+                                  }}
+                                />
+                                {h.hour % 4 === 0 && (
+                                  <span className="mt-1 text-[9px] text-[#6B665C]">
+                                    {String(h.hour).padStart(2, "0")}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Breakdowns: Sources, Countries/Regions, Devices/Browsers/OS, Pages & Chapters */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <h3 className="text-[15px] font-bold text-[#682412] mb-3">
+                        Traffic Sources &amp; Referrers
+                      </h3>
+                      {visitorAnalytics.sources.length === 0 ? (
+                        <p className="text-[13px] text-[#6B665C]">No referrer data yet.</p>
+                      ) : (
+                        <ul className="space-y-2 text-[13px]">
+                          {visitorAnalytics.sources.map((s) => (
+                            <li key={s.label} className="flex justify-between">
+                              <span className="text-[#3B462E]">{s.label}</span>
+                              <span className="font-semibold text-[#682412]">{s.count}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <h3 className="text-[15px] font-bold text-[#682412] mb-3">
+                        Countries &amp; Approximate Regions
+                      </h3>
+                      {visitorAnalytics.countries.length === 0 ? (
+                        <p className="text-[13px] text-[#6B665C]">No location data yet.</p>
+                      ) : (
+                        <ul className="space-y-2 text-[13px]">
+                          {visitorAnalytics.countries.map((c, idx) => (
+                            <li key={`${c.country}-${c.region}-${idx}`} className="flex justify-between">
+                              <span className="text-[#3B462E]">
+                                {c.country}
+                                {c.region && c.region !== "Unknown" ? ` (${c.region})` : ""}
+                              </span>
+                              <span className="font-semibold text-[#682412]">{c.count}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <h3 className="text-[15px] font-bold text-[#682412] mb-3">
+                        Devices, Browsers &amp; OS
+                      </h3>
+                      <div className="space-y-3 text-[12px]">
+                        <div>
+                          <p className="font-semibold text-[#B95023] uppercase tracking-wider mb-1">Devices</p>
+                          <div className="flex flex-wrap gap-2">
+                            {visitorAnalytics.devices.map((d) => (
+                              <span key={d.label} className="rounded-full bg-[#FDF5E2] px-2.5 py-0.5 text-[#682412]">
+                                {d.label}: <strong>{d.count}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-[#5A5B2A] uppercase tracking-wider mb-1">Browsers</p>
+                          <div className="flex flex-wrap gap-2">
+                            {visitorAnalytics.browsers.map((b) => (
+                              <span key={b.label} className="rounded-full bg-[#FDF5E2] px-2.5 py-0.5 text-[#682412]">
+                                {b.label}: <strong>{b.count}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-[#682412] uppercase tracking-wider mb-1">Operating Systems</p>
+                          <div className="flex flex-wrap gap-2">
+                            {visitorAnalytics.operatingSystems.map((o) => (
+                              <span key={o.label} className="rounded-full bg-[#FDF5E2] px-2.5 py-0.5 text-[#682412]">
+                                {o.label}: <strong>{o.count}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <h3 className="text-[15px] font-bold text-[#682412] mb-3">
+                        Most Visited Pages
+                      </h3>
+                      {visitorAnalytics.topPages.length === 0 ? (
+                        <p className="text-[13px] text-[#6B665C]">No page views yet.</p>
+                      ) : (
+                        <ul className="space-y-2 text-[13px]">
+                          {visitorAnalytics.topPages.map((p) => (
+                            <li key={p.path} className="flex justify-between">
+                              <code className="text-[#3B462E]">{p.path}</code>
+                              <span className="font-semibold text-[#682412]">{p.views}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="md:col-span-2 rounded-[20px] bg-white border border-[#682412]/15 p-5 shadow-[0_6px_18px_rgba(104,36,18,0.06)]">
+                      <h3 className="text-[15px] font-bold text-[#682412] mb-3">
+                        Most Explored Diary Chapters (Click / Browse Interactions)
+                      </h3>
+                      <div className="space-y-3">
+                        {(() => {
+                          const maxCh = Math.max(
+                            1,
+                            ...visitorAnalytics.exploredChapters.map((c) => c.views)
+                          );
+                          return visitorAnalytics.exploredChapters.map((ch) => {
+                            const pct = Math.round((ch.views / maxCh) * 100);
+                            return (
+                              <div key={ch.id}>
+                                <div className="flex justify-between text-[13px] font-semibold text-[#682412] mb-1">
+                                  <span>{ch.label}</span>
+                                  <span>{ch.views}</span>
+                                </div>
+                                <div className="h-2.5 w-full rounded-full bg-[#FDF5E2] overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-[#5A5B2A]"
+                                    style={{
+                                      width: `${ch.views > 0 ? Math.max(4, pct) : 0}%`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          });
+                        })()}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-[18px] bg-white border border-[#682412]/15 p-5 text-[13px] text-[#6B665C]">
+                  Visitor analytics migration (`202612290003_visitor_analytics.sql`) has not been applied in Supabase yet.
+                </div>
+              )}
+            </section>
+
+            {/* 6. Website Traffic Analytics (Vercel Web Analytics) */}
             <section className="rounded-[20px] bg-white border border-[#682412]/15 p-5 sm:p-6 shadow-[0_6px_18px_rgba(104,36,18,0.06)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="text-[12px] font-bold tracking-[0.12em] uppercase text-[#5A5B2A]">

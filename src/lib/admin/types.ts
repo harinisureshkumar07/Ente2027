@@ -15,6 +15,31 @@ export interface AdminSeriesPoint {
   mp3Uploads: number;
 }
 
+export interface AdminVisitorDailyPoint {
+  date: string;
+  visitors: number;
+  guestVisits: number;
+  pageViews: number;
+  conversions: number;
+}
+
+export interface AdminVisitorAnalytics {
+  totalVisitors: number;
+  anonymousGuestVisits: number;
+  totalPageViews: number;
+  signupConversions: number;
+  conversionRatePct: number;
+  dailySeries: AdminVisitorDailyPoint[];
+  hourlyTrends: Array<{ hour: number; pageViews: number }>;
+  countries: Array<{ country: string; region: string; count: number }>;
+  devices: Array<{ label: string; count: number }>;
+  browsers: Array<{ label: string; count: number }>;
+  operatingSystems: Array<{ label: string; count: number }>;
+  sources: Array<{ label: string; count: number }>;
+  topPages: Array<{ path: string; views: number }>;
+  exploredChapters: Array<{ id: string; label: string; views: number }>;
+}
+
 export interface AdminAnalyticsSummary {
   analyticsStartedAt: string;
   dateRange: {

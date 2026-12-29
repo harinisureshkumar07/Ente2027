@@ -65,14 +65,25 @@ export async function GET(request: NextRequest) {
       searchParams.get("end")
     );
 
-    const { data, error } = await supabase.rpc("get_admin_analytics_summary", {
-      p_start_date: startDate,
-      p_end_date: endDate,
-    });
+    const [{ data, error }, { data: visitorData }] = await Promise.all([
+      supabase.rpc("get_admin_analytics_summary", {
+        p_start_date: startDate,
+        p_end_date: endDate,
+      }),
+      supabase.rpc("get_admin_visitor_analytics", {
+        p_start_date: startDate,
+        p_end_date: endDate,
+      }),
+    ]);
 
     if (!error && data) {
       return NextResponse.json(
-        { ok: true, data, fetchedAt: new Date().toISOString() },
+        {
+          ok: true,
+          data,
+          visitorData: visitorData ?? null,
+          fetchedAt: new Date().toISOString(),
+        },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -86,13 +97,25 @@ export async function GET(request: NextRequest) {
       const adminClient = createSupabaseAdminClient(supabaseUrl, serviceKey, {
         auth: { autoRefreshToken: false, persistSession: false },
       });
-      const { data: adminData, error: adminErr } = await adminClient.rpc(
-        "get_admin_analytics_summary",
-        { p_start_date: startDate, p_end_date: endDate }
-      );
+      const [{ data: adminData, error: adminErr }, { data: adminVisitorData }] =
+        await Promise.all([
+          adminClient.rpc("get_admin_analytics_summary", {
+            p_start_date: startDate,
+            p_end_date: endDate,
+          }),
+          adminClient.rpc("get_admin_visitor_analytics", {
+            p_start_date: startDate,
+            p_end_date: endDate,
+          }),
+        ]);
       if (!adminErr && adminData) {
         return NextResponse.json(
-          { ok: true, data: adminData, fetchedAt: new Date().toISOString() },
+          {
+            ok: true,
+            data: adminData,
+            visitorData: adminVisitorData ?? null,
+            fetchedAt: new Date().toISOString(),
+          },
           { headers: { "Cache-Control": "no-store" } }
         );
       }

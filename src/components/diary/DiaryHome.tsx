@@ -34,6 +34,7 @@ import {
   recordDiaryAnalyticsEvent,
   type AnalyticsChapterId,
 } from "@/src/lib/analytics/track-event";
+import { trackChapterExploration } from "@/src/lib/analytics/visitor-client";
 
 export function DiaryHome() {
   const {
@@ -172,6 +173,7 @@ export function DiaryHome() {
   const progressPct = Math.round((displayPage / TOTAL_ACTIVE_PAGES) * 100);
 
   const handleSelectModule = (mod: DiaryModuleMeta) => {
+    trackChapterExploration(mod.id, authStatus !== "authenticated");
     if (mod.status === "upcoming") {
       setPreviewUpcoming(mod);
       return;

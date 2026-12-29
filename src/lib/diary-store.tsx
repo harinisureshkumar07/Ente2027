@@ -1870,6 +1870,11 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: error.message };
       }
 
+      const { trackGuestSignupConversion } = await import(
+        "@/src/lib/analytics/visitor-client"
+      );
+      trackGuestSignupConversion();
+
       if (!data.session) {
         return { ok: true, needsEmailConfirmation: true };
       }

@@ -53,11 +53,15 @@ export default function PrivacyPage() {
                 daily signup and deletion counts, daily active status, storage
                 quota usage totals, and anonymous feature interaction counts
                 (such as saving an entry, uploading media, or downloading a
-                diary PDF, along with the chapter identifier). We never collect
-                or read your diary text, uploaded photographs, MP3 files, or
-                passwords for analytics. Public pages also use Vercel Web
-                Analytics for aggregate visitor and referrer statistics
-                (excluding private admin routes).
+                diary PDF, along with the chapter identifier). For anonymous
+                guest browsing, we record ephemeral session-based page/chapter
+                visit counts along with approximate country/region, device type,
+                browser, OS, and referrer source—never raw IP addresses, exact
+                GPS coordinates, invasive fingerprints, or personal identifiers.
+                We never collect or read your diary text, uploaded photographs,
+                MP3 files, or passwords for analytics. Public pages also use
+                Vercel Web Analytics for aggregate visitor and referrer
+                statistics (excluding private admin routes).
               </p>
             </section>
 
