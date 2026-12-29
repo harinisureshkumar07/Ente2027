@@ -10,6 +10,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { DiaryProvider } from "@/src/lib/diary-store";
+import { VercelAnalyticsGate } from "@/src/components/analytics/VercelAnalyticsGate";
 
 const afacadFlux = Afacad_Flux({
   subsets: ["latin"],
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-[var(--ente-canvas)] text-[var(--ente-ink)] font-sans selection:bg-[var(--ente-mustard)] selection:text-[var(--ente-ink)]">
         <DiaryProvider>{children}</DiaryProvider>
+        <VercelAnalyticsGate />
       </body>
     </html>
   );

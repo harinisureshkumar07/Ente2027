@@ -29,6 +29,11 @@ import {
   type PdfExportRequest,
 } from "./DiaryPdfExporter";
 import { SECTION_DOWNLOAD_BUTTON_LABELS } from "@/src/lib/pdf-export";
+import { createClient } from "@/src/lib/supabase/client";
+import {
+  recordDiaryAnalyticsEvent,
+  type AnalyticsChapterId,
+} from "@/src/lib/analytics/track-event";
 
 export function DiaryHome() {
   const {
@@ -204,6 +209,11 @@ export function DiaryHome() {
       return;
     }
     setPdfError(null);
+    recordDiaryAnalyticsEvent(
+      createClient(),
+      "section_download",
+      activeNavId as AnalyticsChapterId
+    );
     setPdfRequest({
       mode: "section",
       moduleId: activeNavId,

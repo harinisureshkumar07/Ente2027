@@ -45,12 +45,33 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className="text-[18px] font-semibold text-[#682412]">
-                3. Account Deletion
+                3. Privacy-Respecting Usage Analytics
+              </h2>
+              <p>
+                To keep Ente 2027 reliable and understand overall feature usage,
+                we collect minimal, non-content operational metrics: aggregate
+                daily signup and deletion counts, daily active status, storage
+                quota usage totals, and anonymous feature interaction counts
+                (such as saving an entry, uploading media, or downloading a
+                diary PDF, along with the chapter identifier). We never collect
+                or read your diary text, uploaded photographs, MP3 files, or
+                passwords for analytics. Public pages also use Vercel Web
+                Analytics for aggregate visitor and referrer statistics
+                (excluding private admin routes).
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-[18px] font-semibold text-[#682412]">
+                4. Account Deletion &amp; Data Retention
               </h2>
               <p>
                 You can permanently delete your account from Profile Settings
-                after fresh identity verification. Deletion removes your
-                authentication record, profile, diary entries, and stored media.
+                after fresh identity verification. Deletion permanently removes
+                your authentication record, profile, diary entries, stored media
+                files, and user-linked daily activity records. Only anonymous,
+                non-identifying aggregate historical totals (such as lifetime
+                signup and deletion counts) are retained.
               </p>
             </section>
           </div>

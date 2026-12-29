@@ -32,6 +32,7 @@ import {
   type PdfExportProgress,
   type PdfExportRequest,
 } from "@/src/components/diary/DiaryPdfExporter";
+import { recordDiaryAnalyticsEvent } from "@/src/lib/analytics/track-event";
 
 export function ProfileScreen() {
   const {
@@ -545,6 +546,11 @@ export function ProfileScreen() {
                       return;
                     }
                     setPdfError(null);
+                    recordDiaryAnalyticsEvent(
+                      supabase,
+                      "complete_download",
+                      null
+                    );
                     setPdfRequest({ mode: "full", id: Date.now() });
                   }}
                 >

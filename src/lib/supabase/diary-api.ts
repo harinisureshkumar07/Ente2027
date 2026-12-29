@@ -26,6 +26,11 @@ import {
   uploadPrivateDiaryImage,
   uploadResizedDiaryImageToStorage,
 } from "./storage";
+import {
+  mapChapterSectionToAnalyticsId,
+  recordDiaryAnalyticsEvent,
+  type AnalyticsChapterId,
+} from "@/src/lib/analytics/track-event";
 
 export interface LoadedMusicTrack {
   slotIndex: number;
@@ -553,6 +558,7 @@ export async function saveFreeformEntryText(params: {
   if (error) {
     throw new Error(`Failed to save ${entryKey}: ${error.message}`);
   }
+  recordDiaryAnalyticsEvent(supabase, "text_save", "before-year-begins");
 }
 
 export async function saveSlotText(params: {
@@ -575,6 +581,7 @@ export async function saveSlotText(params: {
       `Failed to save ${sectionKey}[${slotIndex}]: ${error.message}`
     );
   }
+  recordDiaryAnalyticsEvent(supabase, "text_save", "before-year-begins");
 }
 
 export async function replaceSlotImage(params: {
@@ -589,7 +596,7 @@ export async function replaceSlotImage(params: {
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
   const category: MediaCategory =
     params.sectionKey === "moodboard" ? "moodboard" : "dream";
-  return replaceMediaForTarget({
+  const result = await replaceMediaForTarget({
     supabase: params.supabase,
     userId: params.userId,
     category,
@@ -603,6 +610,8 @@ export async function replaceSlotImage(params: {
     previousMediaId: params.previousMediaId,
     previousStoragePath: params.previousStoragePath,
   });
+  recordDiaryAnalyticsEvent(params.supabase, "photo_upload", "before-year-begins");
+  return result;
 }
 
 export async function clearSlotImage(params: {
@@ -663,6 +672,7 @@ export async function saveMonthEntryText(params: {
     }
     throw new Error(`Failed to save month ${monthIndex}: ${error.message}`);
   }
+  recordDiaryAnalyticsEvent(supabase, "text_save", "month-by-month");
 }
 
 export async function replaceMonthPhotoSlot(params: {
@@ -675,7 +685,7 @@ export async function replaceMonthPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  return replaceMediaForTarget({
+  const result = await replaceMediaForTarget({
     supabase: params.supabase,
     userId: params.userId,
     category: "moodboard",
@@ -689,6 +699,8 @@ export async function replaceMonthPhotoSlot(params: {
     previousMediaId: params.previousMediaId,
     previousStoragePath: params.previousStoragePath,
   });
+  recordDiaryAnalyticsEvent(params.supabase, "photo_upload", "month-by-month");
+  return result;
 }
 
 export async function clearMonthPhotoSlot(params: {
@@ -737,6 +749,11 @@ export async function saveChapterEntryData(params: {
     }
     throw new Error(`Failed to save ${sectionKey}: ${error.message}`);
   }
+  recordDiaryAnalyticsEvent(
+    supabase,
+    "text_save",
+    mapChapterSectionToAnalyticsId(sectionKey)
+  );
 }
 
 export async function replaceChapterPhotoSlot(params: {
@@ -749,7 +766,7 @@ export async function replaceChapterPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  return replaceMediaForTarget({
+  const result = await replaceMediaForTarget({
     supabase: params.supabase,
     userId: params.userId,
     category: "moodboard",
@@ -763,6 +780,11 @@ export async function replaceChapterPhotoSlot(params: {
     previousMediaId: params.previousMediaId,
     previousStoragePath: params.previousStoragePath,
   });
+  const chapterId: AnalyticsChapterId = mapChapterSectionToAnalyticsId(
+    params.sectionKey
+  );
+  recordDiaryAnalyticsEvent(params.supabase, "photo_upload", chapterId);
+  return result;
 }
 
 export async function clearChapterPhotoSlot(params: {
@@ -832,6 +854,7 @@ export async function replaceMusicTrackAudio(params: {
         storagePath: oldPath,
       }).catch(() => {});
     }
+    recordDiaryAnalyticsEvent(supabase, "mp3_upload", "my-little-universe");
     return {
       slotIndex,
       url: uploaded.signedUrl,
@@ -881,6 +904,7 @@ export async function replaceMusicTrackAudio(params: {
     }).catch(() => {});
   }
 
+  recordDiaryAnalyticsEvent(supabase, "mp3_upload", "my-little-universe");
   return {
     slotIndex,
     url: uploaded.signedUrl,
