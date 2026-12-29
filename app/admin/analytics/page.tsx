@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function AdminAnalyticsPage() {
+async function AdminAnalyticsGate() {
   const supabase = await createClient();
   const auth = await verifyAdminAccess(supabase);
 
@@ -50,4 +51,20 @@ export default async function AdminAnalyticsPage() {
   }
 
   return <AdminAnalyticsDashboard adminEmail={auth.user?.email ?? ""} />;
+}
+
+export default function AdminAnalyticsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FDF5E2] text-[#682412] flex items-center justify-center px-6">
+          <p className="text-[15px] font-semibold">
+            Verifying administrator access...
+          </p>
+        </div>
+      }
+    >
+      <AdminAnalyticsGate />
+    </Suspense>
+  );
 }
