@@ -16,12 +16,15 @@ import type {
   SlotSectionKey,
 } from "@/src/types/database";
 import {
+  DIARY_MEDIA_BUCKET,
   createAudioSignedUrlMap,
   createSignedUrlMap,
   deletePrivateDiaryAudio,
   deletePrivateDiaryMedia,
+  removeStorageObjectWithRetry,
   uploadPrivateDiaryAudio,
   uploadPrivateDiaryImage,
+  uploadResizedDiaryImageToStorage,
 } from "./storage";
 
 export interface LoadedMusicTrack {
@@ -212,6 +215,294 @@ export async function updateProfileText(
   return data;
 }
 
+type MediaSlotTarget =
+  | { targetType: "avatar"; bookId: string | null }
+  | {
+      targetType: "slot";
+      bookId: string;
+      sectionKey: "moodboard" | "dreams";
+      slotIndex: number;
+    }
+  | {
+      targetType: "month";
+      bookId: string;
+      monthIndex: number;
+      slotIndex: number;
+    }
+  | {
+      targetType: "chapter";
+      bookId: string;
+      sectionKey: ChapterSectionKey;
+      slotKey: string;
+    };
+
+function isMissingRpcError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const msg = error.message ?? "";
+  return (
+    error.code === "PGRST202" ||
+    msg.includes("Could not find the function") ||
+    msg.includes("does not exist")
+  );
+}
+
+async function replaceMediaForTarget(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  category: MediaCategory;
+  file: File;
+  target: MediaSlotTarget;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
+  const {
+    supabase,
+    userId,
+    category,
+    file,
+    target,
+    previousMediaId,
+    previousStoragePath,
+  } = params;
+
+  const prepared = await uploadResizedDiaryImageToStorage({
+    supabase,
+    userId,
+    category,
+    file,
+    replacingMediaId: previousMediaId,
+  });
+
+  const { data: rpcRows, error: rpcErr } = await supabase.rpc(
+    "commit_media_replacement",
+    {
+      p_target_type: target.targetType,
+      p_book_id: target.bookId,
+      p_section_key:
+        target.targetType === "slot" || target.targetType === "chapter"
+          ? target.sectionKey
+          : null,
+      p_slot_index:
+        target.targetType === "slot" || target.targetType === "month"
+          ? target.slotIndex
+          : null,
+      p_slot_key: target.targetType === "chapter" ? target.slotKey : null,
+      p_month_index: target.targetType === "month" ? target.monthIndex : null,
+      p_new_media_id: prepared.mediaId,
+      p_category: category,
+      p_storage_path: prepared.storagePath,
+      p_mime_type: prepared.mimeType,
+      p_width: prepared.width,
+      p_height: prepared.height,
+      p_byte_size: prepared.byteSize,
+    }
+  );
+
+  if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) {
+    const row = rpcRows[0] as {
+      old_media_id?: string | null;
+      old_storage_path?: string | null;
+    };
+    const pathToDelete = row.old_storage_path ?? null;
+    if (pathToDelete && pathToDelete !== prepared.storagePath) {
+      await removeStorageObjectWithRetry(
+        supabase,
+        DIARY_MEDIA_BUCKET,
+        pathToDelete
+      ).catch(() => {});
+    }
+    const nowIso = new Date().toISOString();
+    return {
+      asset: {
+        id: prepared.mediaId,
+        user_id: userId,
+        book_id: target.bookId,
+        category,
+        storage_path: prepared.storagePath,
+        mime_type: prepared.mimeType,
+        width: prepared.width,
+        height: prepared.height,
+        byte_size: prepared.byteSize,
+        created_at: nowIso,
+        updated_at: nowIso,
+      },
+      signedUrl: prepared.signedUrl,
+    };
+  }
+
+  // Always clean up the newly uploaded Storage file on failure
+  await removeStorageObjectWithRetry(
+    supabase,
+    DIARY_MEDIA_BUCKET,
+    prepared.storagePath
+  ).catch(() => {});
+
+  if (rpcErr && !isMissingRpcError(rpcErr)) {
+    throw new Error(rpcErr.message);
+  }
+
+  // Fallback when commit_media_replacement RPC is not yet deployed
+  const uploaded = await uploadPrivateDiaryImage({
+    supabase,
+    userId,
+    bookId: target.bookId,
+    category,
+    file,
+    replacingMediaId: previousMediaId,
+  });
+
+  let linkError: { message: string } | null = null;
+  if (target.targetType === "avatar") {
+    const res = await supabase
+      .from("profiles")
+      .update({ avatar_media_id: uploaded.asset.id })
+      .eq("id", userId);
+    linkError = res.error;
+  } else if (target.targetType === "slot") {
+    const res = await supabase
+      .from("diary_slot_entries")
+      .update({ media_id: uploaded.asset.id, preset_theme: null })
+      .eq("book_id", target.bookId)
+      .eq("section_key", target.sectionKey)
+      .eq("slot_index", target.slotIndex);
+    linkError = res.error;
+  } else if (target.targetType === "month") {
+    const res = await supabase.from("diary_month_photos").upsert(
+      {
+        user_id: userId,
+        book_id: target.bookId,
+        month_index: target.monthIndex,
+        slot_index: target.slotIndex,
+        media_id: uploaded.asset.id,
+      },
+      { onConflict: "book_id,month_index,slot_index" }
+    );
+    linkError = res.error;
+  } else {
+    const res = await supabase.from("diary_chapter_photos").upsert(
+      {
+        user_id: userId,
+        book_id: target.bookId,
+        section_key: target.sectionKey,
+        slot_key: target.slotKey,
+        media_id: uploaded.asset.id,
+      },
+      { onConflict: "book_id,section_key,slot_key" }
+    );
+    linkError = res.error;
+  }
+
+  if (linkError) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: uploaded.asset.id,
+      storagePath: uploaded.asset.storage_path,
+    }).catch(() => {});
+    throw new Error(`Failed to link media: ${linkError.message}`);
+  }
+
+  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    }).catch(() => {});
+  }
+
+  return uploaded;
+}
+
+async function clearMediaForTarget(params: {
+  supabase: SupabaseClient;
+  userId?: string;
+  target: MediaSlotTarget;
+  previousMediaId: string | null;
+  previousStoragePath: string | null;
+}): Promise<void> {
+  const { supabase, userId, target, previousMediaId, previousStoragePath } =
+    params;
+
+  const { data: rpcRows, error: rpcErr } = await supabase.rpc(
+    "clear_media_slot",
+    {
+      p_target_type: target.targetType,
+      p_book_id: target.bookId,
+      p_section_key:
+        target.targetType === "slot" || target.targetType === "chapter"
+          ? target.sectionKey
+          : null,
+      p_slot_index:
+        target.targetType === "slot" || target.targetType === "month"
+          ? target.slotIndex
+          : null,
+      p_slot_key: target.targetType === "chapter" ? target.slotKey : null,
+      p_month_index: target.targetType === "month" ? target.monthIndex : null,
+    }
+  );
+
+  if (!rpcErr && Array.isArray(rpcRows)) {
+    const row = rpcRows[0] as { old_storage_path?: string | null } | undefined;
+    const pathToDelete = row?.old_storage_path ?? null;
+    if (pathToDelete) {
+      await removeStorageObjectWithRetry(
+        supabase,
+        DIARY_MEDIA_BUCKET,
+        pathToDelete
+      );
+    }
+    return;
+  }
+
+  if (rpcErr && !isMissingRpcError(rpcErr)) {
+    throw new Error(rpcErr.message);
+  }
+
+  let clearErr: { message: string; code?: string } | null = null;
+  if (target.targetType === "avatar") {
+    const res = await supabase
+      .from("profiles")
+      .update({ avatar_media_id: null })
+      .eq("id", userId ?? "");
+    clearErr = res.error;
+  } else if (target.targetType === "slot") {
+    const res = await supabase
+      .from("diary_slot_entries")
+      .update({ media_id: null, preset_theme: null })
+      .eq("book_id", target.bookId)
+      .eq("section_key", target.sectionKey)
+      .eq("slot_index", target.slotIndex);
+    clearErr = res.error;
+  } else if (target.targetType === "month") {
+    const res = await supabase
+      .from("diary_month_photos")
+      .update({ media_id: null })
+      .eq("book_id", target.bookId)
+      .eq("month_index", target.monthIndex)
+      .eq("slot_index", target.slotIndex);
+    clearErr = res.error;
+  } else {
+    const res = await supabase
+      .from("diary_chapter_photos")
+      .update({ media_id: null })
+      .eq("book_id", target.bookId)
+      .eq("section_key", target.sectionKey)
+      .eq("slot_key", target.slotKey);
+    clearErr = res.error;
+  }
+
+  if (clearErr) {
+    throw new Error(`Failed to clear media: ${clearErr.message}`);
+  }
+
+  if (previousMediaId) {
+    await deletePrivateDiaryMedia({
+      supabase,
+      mediaId: previousMediaId,
+      storagePath: previousStoragePath,
+    });
+  }
+}
+
 export async function replaceProfileAvatar(params: {
   supabase: SupabaseClient;
   userId: string;
@@ -220,46 +511,15 @@ export async function replaceProfileAvatar(params: {
   previousAvatarMediaId: string | null;
   previousAvatarPath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  const {
-    supabase,
-    userId,
-    bookId,
-    file,
-    previousAvatarMediaId,
-    previousAvatarPath,
-  } = params;
-
-  const uploaded = await uploadPrivateDiaryImage({
-    supabase,
-    userId,
-    bookId,
+  return replaceMediaForTarget({
+    supabase: params.supabase,
+    userId: params.userId,
     category: "avatar",
-    file,
+    file: params.file,
+    target: { targetType: "avatar", bookId: params.bookId },
+    previousMediaId: params.previousAvatarMediaId,
+    previousStoragePath: params.previousAvatarPath,
   });
-
-  const { error: profileErr } = await supabase
-    .from("profiles")
-    .update({ avatar_media_id: uploaded.asset.id })
-    .eq("id", userId);
-
-  if (profileErr) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: uploaded.asset.id,
-      storagePath: uploaded.asset.storage_path,
-    }).catch(() => {});
-    throw new Error(`Failed to link avatar: ${profileErr.message}`);
-  }
-
-  if (previousAvatarMediaId && previousAvatarMediaId !== uploaded.asset.id) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousAvatarMediaId,
-      storagePath: previousAvatarPath,
-    }).catch(() => {});
-  }
-
-  return uploaded;
 }
 
 export async function clearProfileAvatar(params: {
@@ -268,24 +528,13 @@ export async function clearProfileAvatar(params: {
   previousAvatarMediaId: string | null;
   previousAvatarPath: string | null;
 }): Promise<void> {
-  const { supabase, userId, previousAvatarMediaId, previousAvatarPath } = params;
-
-  const { error: profileErr } = await supabase
-    .from("profiles")
-    .update({ avatar_media_id: null })
-    .eq("id", userId);
-
-  if (profileErr) {
-    throw new Error(`Failed to clear avatar: ${profileErr.message}`);
-  }
-
-  if (previousAvatarMediaId) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousAvatarMediaId,
-      storagePath: previousAvatarPath,
-    });
-  }
+  return clearMediaForTarget({
+    supabase: params.supabase,
+    userId: params.userId,
+    target: { targetType: "avatar", bookId: null },
+    previousMediaId: params.previousAvatarMediaId,
+    previousStoragePath: params.previousAvatarPath,
+  });
 }
 
 export async function saveFreeformEntryText(params: {
@@ -338,56 +587,22 @@ export async function replaceSlotImage(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  const {
-    supabase,
-    userId,
-    bookId,
-    sectionKey,
-    slotIndex,
-    file,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
   const category: MediaCategory =
-    sectionKey === "moodboard" ? "moodboard" : "dream";
-
-  const uploaded = await uploadPrivateDiaryImage({
-    supabase,
-    userId,
-    bookId,
+    params.sectionKey === "moodboard" ? "moodboard" : "dream";
+  return replaceMediaForTarget({
+    supabase: params.supabase,
+    userId: params.userId,
     category,
-    file,
+    file: params.file,
+    target: {
+      targetType: "slot",
+      bookId: params.bookId,
+      sectionKey: params.sectionKey,
+      slotIndex: params.slotIndex,
+    },
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
   });
-
-  const { error: slotErr } = await supabase
-    .from("diary_slot_entries")
-    .update({
-      media_id: uploaded.asset.id,
-      preset_theme: null,
-    })
-    .eq("book_id", bookId)
-    .eq("section_key", sectionKey)
-    .eq("slot_index", slotIndex);
-
-  if (slotErr) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: uploaded.asset.id,
-      storagePath: uploaded.asset.storage_path,
-    }).catch(() => {});
-    throw new Error(`Failed to link slot image: ${slotErr.message}`);
-  }
-
-  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    }).catch(() => {});
-  }
-
-  return uploaded;
 }
 
 export async function clearSlotImage(params: {
@@ -398,33 +613,17 @@ export async function clearSlotImage(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<void> {
-  const {
-    supabase,
-    bookId,
-    sectionKey,
-    slotIndex,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
-  const { error: slotErr } = await supabase
-    .from("diary_slot_entries")
-    .update({ media_id: null, preset_theme: null })
-    .eq("book_id", bookId)
-    .eq("section_key", sectionKey)
-    .eq("slot_index", slotIndex);
-
-  if (slotErr) {
-    throw new Error(`Failed to clear slot image: ${slotErr.message}`);
-  }
-
-  if (previousMediaId) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    });
-  }
+  return clearMediaForTarget({
+    supabase: params.supabase,
+    target: {
+      targetType: "slot",
+      bookId: params.bookId,
+      sectionKey: params.sectionKey,
+      slotIndex: params.slotIndex,
+    },
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
+  });
 }
 
 
@@ -476,54 +675,20 @@ export async function replaceMonthPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  const {
-    supabase,
-    userId,
-    bookId,
-    monthIndex,
-    slotIndex,
-    file,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
-  const uploaded = await uploadPrivateDiaryImage({
-    supabase,
-    userId,
-    bookId,
+  return replaceMediaForTarget({
+    supabase: params.supabase,
+    userId: params.userId,
     category: "moodboard",
-    file,
-  });
-
-  const { error: photoErr } = await supabase.from("diary_month_photos").upsert(
-    {
-      user_id: userId,
-      book_id: bookId,
-      month_index: monthIndex,
-      slot_index: slotIndex,
-      media_id: uploaded.asset.id,
+    file: params.file,
+    target: {
+      targetType: "month",
+      bookId: params.bookId,
+      monthIndex: params.monthIndex,
+      slotIndex: params.slotIndex,
     },
-    { onConflict: "book_id,month_index,slot_index" }
-  );
-
-  if (photoErr) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: uploaded.asset.id,
-      storagePath: uploaded.asset.storage_path,
-    }).catch(() => {});
-    throw new Error(`Failed to link month photo: ${photoErr.message}`);
-  }
-
-  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    }).catch(() => {});
-  }
-
-  return uploaded;
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
+  });
 }
 
 export async function clearMonthPhotoSlot(params: {
@@ -534,33 +699,17 @@ export async function clearMonthPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<void> {
-  const {
-    supabase,
-    bookId,
-    monthIndex,
-    slotIndex,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
-  const { error } = await supabase
-    .from("diary_month_photos")
-    .update({ media_id: null })
-    .eq("book_id", bookId)
-    .eq("month_index", monthIndex)
-    .eq("slot_index", slotIndex);
-
-  if (error) {
-    throw new Error(`Failed to clear month photo: ${error.message}`);
-  }
-
-  if (previousMediaId) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    });
-  }
+  return clearMediaForTarget({
+    supabase: params.supabase,
+    target: {
+      targetType: "month",
+      bookId: params.bookId,
+      monthIndex: params.monthIndex,
+      slotIndex: params.slotIndex,
+    },
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
+  });
 }
 
 
@@ -600,54 +749,20 @@ export async function replaceChapterPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<{ asset: MediaAssetRow; signedUrl: string }> {
-  const {
-    supabase,
-    userId,
-    bookId,
-    sectionKey,
-    slotKey,
-    file,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
-  const uploaded = await uploadPrivateDiaryImage({
-    supabase,
-    userId,
-    bookId,
+  return replaceMediaForTarget({
+    supabase: params.supabase,
+    userId: params.userId,
     category: "moodboard",
-    file,
-  });
-
-  const { error: photoErr } = await supabase.from("diary_chapter_photos").upsert(
-    {
-      user_id: userId,
-      book_id: bookId,
-      section_key: sectionKey,
-      slot_key: slotKey,
-      media_id: uploaded.asset.id,
+    file: params.file,
+    target: {
+      targetType: "chapter",
+      bookId: params.bookId,
+      sectionKey: params.sectionKey,
+      slotKey: params.slotKey,
     },
-    { onConflict: "book_id,section_key,slot_key" }
-  );
-
-  if (photoErr) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: uploaded.asset.id,
-      storagePath: uploaded.asset.storage_path,
-    }).catch(() => {});
-    throw new Error(`Failed to link chapter photo: ${photoErr.message}`);
-  }
-
-  if (previousMediaId && previousMediaId !== uploaded.asset.id) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    }).catch(() => {});
-  }
-
-  return uploaded;
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
+  });
 }
 
 export async function clearChapterPhotoSlot(params: {
@@ -658,38 +773,18 @@ export async function clearChapterPhotoSlot(params: {
   previousMediaId: string | null;
   previousStoragePath: string | null;
 }): Promise<void> {
-  const {
-    supabase,
-    bookId,
-    sectionKey,
-    slotKey,
-    previousMediaId,
-    previousStoragePath,
-  } = params;
-
-  const { error } = await supabase
-    .from("diary_chapter_photos")
-    .update({ media_id: null })
-    .eq("book_id", bookId)
-    .eq("section_key", sectionKey)
-    .eq("slot_key", slotKey);
-
-  if (error) {
-    if (isMissingMonthTableError(error)) {
-      return;
-    }
-    throw new Error(`Failed to clear chapter photo: ${error.message}`);
-  }
-
-  if (previousMediaId) {
-    await deletePrivateDiaryMedia({
-      supabase,
-      mediaId: previousMediaId,
-      storagePath: previousStoragePath,
-    });
-  }
+  return clearMediaForTarget({
+    supabase: params.supabase,
+    target: {
+      targetType: "chapter",
+      bookId: params.bookId,
+      sectionKey: params.sectionKey,
+      slotKey: params.slotKey,
+    },
+    previousMediaId: params.previousMediaId,
+    previousStoragePath: params.previousStoragePath,
+  });
 }
-
 
 export async function replaceMusicTrackAudio(params: {
   supabase: SupabaseClient;
@@ -702,11 +797,56 @@ export async function replaceMusicTrackAudio(params: {
   const { supabase, userId, bookId, slotIndex, file, previousStoragePath } =
     params;
 
+  const { data: existingTrack } = await supabase
+    .from("diary_music_tracks")
+    .select("audio_byte_size")
+    .eq("book_id", bookId)
+    .eq("slot_index", slotIndex)
+    .maybeSingle<{ audio_byte_size: number }>();
+
   const uploaded = await uploadPrivateDiaryAudio({
     supabase,
     userId,
     file,
+    replacingBytes: existingTrack?.audio_byte_size ?? 0,
   });
+
+  const { data: rpcRows, error: rpcErr } = await supabase.rpc(
+    "commit_music_track_replacement",
+    {
+      p_book_id: bookId,
+      p_slot_index: slotIndex,
+      p_storage_path: uploaded.storagePath,
+      p_filename: uploaded.filename,
+      p_mime_type: uploaded.mimeType,
+      p_byte_size: uploaded.byteSize,
+    }
+  );
+
+  if (!rpcErr && Array.isArray(rpcRows) && rpcRows.length > 0) {
+    const row = rpcRows[0] as { old_storage_path?: string | null };
+    const oldPath = row.old_storage_path ?? null;
+    if (oldPath && oldPath !== uploaded.storagePath) {
+      await deletePrivateDiaryAudio({
+        supabase,
+        storagePath: oldPath,
+      }).catch(() => {});
+    }
+    return {
+      slotIndex,
+      url: uploaded.signedUrl,
+      storagePath: uploaded.storagePath,
+      filename: uploaded.filename,
+    };
+  }
+
+  if (rpcErr && !isMissingRpcError(rpcErr)) {
+    await deletePrivateDiaryAudio({
+      supabase,
+      storagePath: uploaded.storagePath,
+    }).catch(() => {});
+    throw new Error(rpcErr.message);
+  }
 
   const { error: upsertErr } = await supabase
     .from("diary_music_tracks")
@@ -727,7 +867,7 @@ export async function replaceMusicTrackAudio(params: {
     await deletePrivateDiaryAudio({
       supabase,
       storagePath: uploaded.storagePath,
-    });
+    }).catch(() => {});
     throw new Error(`Failed to save audio track: ${upsertErr.message}`);
   }
 
@@ -738,7 +878,7 @@ export async function replaceMusicTrackAudio(params: {
     await deletePrivateDiaryAudio({
       supabase,
       storagePath: previousStoragePath,
-    });
+    }).catch(() => {});
   }
 
   return {

@@ -35,6 +35,24 @@ export async function getUserStorageUsage(
   supabase: SupabaseClient,
   userId: string
 ): Promise<StorageUsageInfo> {
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc("get_my_storage_usage")
+    .maybeSingle<{
+      used_bytes?: number | string | null;
+      quota_bytes?: number | string | null;
+      subscription_tier?: string | null;
+    }>();
+
+  if (!rpcError && rpcData) {
+    const quota = Number(rpcData.quota_bytes);
+    return {
+      usedBytes: Math.max(0, Number(rpcData.used_bytes ?? 0)),
+      quotaBytes:
+        Number.isFinite(quota) && quota > 0 ? quota : FREE_STORAGE_QUOTA_BYTES,
+      subscriptionTier: rpcData.subscription_tier || "free",
+    };
+  }
+
   let quotaBytes = FREE_STORAGE_QUOTA_BYTES;
   let subscriptionTier = "free";
 
@@ -59,21 +77,53 @@ export async function getUserStorageUsage(
     }
   }
 
-  const { data: assetRows, error: assetsError } = await supabase
-    .from("media_assets")
-    .select("byte_size")
-    .eq("user_id", userId);
+  const [{ data: assetRows, error: assetsError }, { data: trackRows }] =
+    await Promise.all([
+      supabase.from("media_assets").select("byte_size").eq("user_id", userId),
+      supabase
+        .from("diary_music_tracks")
+        .select("audio_byte_size")
+        .eq("user_id", userId),
+    ]);
 
   if (assetsError) {
     throw new Error(`Failed to check storage usage: ${assetsError.message}`);
   }
 
-  const usedBytes = (assetRows ?? []).reduce(
+  const imageBytes = (assetRows ?? []).reduce(
     (sum, row) => sum + (typeof row.byte_size === "number" ? row.byte_size : 0),
     0
   );
+  const audioBytes = (trackRows ?? []).reduce(
+    (sum, row) =>
+      sum + (typeof row.audio_byte_size === "number" ? row.audio_byte_size : 0),
+    0
+  );
 
-  return { usedBytes, quotaBytes, subscriptionTier };
+  return { usedBytes: imageBytes + audioBytes, quotaBytes, subscriptionTier };
+}
+
+export async function removeStorageObjectWithRetry(
+  supabase: SupabaseClient,
+  bucket: string,
+  storagePath: string | null | undefined,
+  maxAttempts = 3
+): Promise<void> {
+  if (!storagePath) return;
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const { error } = await supabase.storage.from(bucket).remove([storagePath]);
+    if (!error || error.message.toLowerCase().includes("not found")) {
+      return;
+    }
+    lastError = new Error(error.message);
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, attempt * 250));
+    }
+  }
+  if (lastError) {
+    throw lastError;
+  }
 }
 
 export function buildDiaryMediaPath(
@@ -90,23 +140,43 @@ export function buildDiaryMediaPath(
   return `${userId}/2027/dreams/${mediaId}.jpg`;
 }
 
-export async function uploadPrivateDiaryImage(params: {
+export interface PreparedStorageImage {
+  mediaId: string;
+  storagePath: string;
+  mimeType: "image/jpeg";
+  width: number;
+  height: number;
+  byteSize: number;
+  signedUrl: string;
+}
+
+export async function uploadResizedDiaryImageToStorage(params: {
   supabase: SupabaseClient;
   userId: string;
-  bookId: string | null;
   category: MediaCategory;
   file: File;
-}): Promise<{
-  asset: MediaAssetRow;
-  signedUrl: string;
-}> {
-  const { supabase, userId, bookId, category, file } = params;
+  replacingMediaId?: string | null;
+}): Promise<PreparedStorageImage> {
+  const { supabase, userId, category, file, replacingMediaId } = params;
   const resized = await resizeImageFileToJpegBlob(file);
 
   const usage = await getUserStorageUsage(supabase, userId);
-  if (usage.usedBytes + resized.byteSize > usage.quotaBytes) {
+  let replacedBytes = 0;
+  if (replacingMediaId) {
+    const { data: oldAsset } = await supabase
+      .from("media_assets")
+      .select("byte_size")
+      .eq("id", replacingMediaId)
+      .eq("user_id", userId)
+      .maybeSingle<{ byte_size: number }>();
+    replacedBytes =
+      typeof oldAsset?.byte_size === "number" ? oldAsset.byte_size : 0;
+  }
+
+  const projectedUsed = Math.max(0, usage.usedBytes - replacedBytes);
+  if (projectedUsed + resized.byteSize > usage.quotaBytes) {
     throw new StorageQuotaExceededError(
-      usage.usedBytes,
+      projectedUsed,
       usage.quotaBytes,
       resized.byteSize
     );
@@ -126,41 +196,76 @@ export async function uploadPrivateDiaryImage(params: {
     throw new Error(`Image upload failed: ${uploadError.message}`);
   }
 
-  const { data: asset, error: insertError } = await supabase
-    .from("media_assets")
-    .insert({
-      id: mediaId,
-      user_id: userId,
-      book_id: bookId,
-      category,
-      storage_path: storagePath,
-      mime_type: resized.mimeType,
-      width: resized.width,
-      height: resized.height,
-      byte_size: resized.byteSize,
-    })
-    .select("*")
-    .single<MediaAssetRow>();
-
-  if (insertError || !asset) {
-    // Clean up orphaned Storage file if metadata insert fails
-    await supabase.storage.from(DIARY_MEDIA_BUCKET).remove([storagePath]);
-    throw new Error(
-      `Failed to save media record: ${insertError?.message ?? "unknown error"}`
-    );
-  }
-
   const { data: signed, error: signError } = await supabase.storage
     .from(DIARY_MEDIA_BUCKET)
     .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
 
   if (signError || !signed?.signedUrl) {
+    await removeStorageObjectWithRetry(supabase, DIARY_MEDIA_BUCKET, storagePath).catch(() => {});
     throw new Error(
       `Failed to create signed URL: ${signError?.message ?? "unknown error"}`
     );
   }
 
-  return { asset, signedUrl: signed.signedUrl };
+  return {
+    mediaId,
+    storagePath,
+    mimeType: resized.mimeType,
+    width: resized.width,
+    height: resized.height,
+    byteSize: resized.byteSize,
+    signedUrl: signed.signedUrl,
+  };
+}
+
+export async function uploadPrivateDiaryImage(params: {
+  supabase: SupabaseClient;
+  userId: string;
+  bookId: string | null;
+  category: MediaCategory;
+  file: File;
+  replacingMediaId?: string | null;
+}): Promise<{
+  asset: MediaAssetRow;
+  signedUrl: string;
+}> {
+  const { supabase, userId, bookId, category, file, replacingMediaId } = params;
+  const prepared = await uploadResizedDiaryImageToStorage({
+    supabase,
+    userId,
+    category,
+    file,
+    replacingMediaId,
+  });
+
+  const { data: asset, error: insertError } = await supabase
+    .from("media_assets")
+    .insert({
+      id: prepared.mediaId,
+      user_id: userId,
+      book_id: bookId,
+      category,
+      storage_path: prepared.storagePath,
+      mime_type: prepared.mimeType,
+      width: prepared.width,
+      height: prepared.height,
+      byte_size: prepared.byteSize,
+    })
+    .select("*")
+    .single<MediaAssetRow>();
+
+  if (insertError || !asset) {
+    await removeStorageObjectWithRetry(
+      supabase,
+      DIARY_MEDIA_BUCKET,
+      prepared.storagePath
+    ).catch(() => {});
+    throw new Error(
+      `Failed to save media record: ${insertError?.message ?? "unknown error"}`
+    );
+  }
+
+  return { asset, signedUrl: prepared.signedUrl };
 }
 
 export async function deletePrivateDiaryMedia(params: {
@@ -181,11 +286,16 @@ export async function deletePrivateDiaryMedia(params: {
   }
 
   if (pathToRemove) {
-    const { error: storageErr } = await supabase.storage
-      .from(DIARY_MEDIA_BUCKET)
-      .remove([pathToRemove]);
-    if (storageErr) {
-      throw new Error(`Failed to delete old image: ${storageErr.message}`);
+    try {
+      await removeStorageObjectWithRetry(
+        supabase,
+        DIARY_MEDIA_BUCKET,
+        pathToRemove
+      );
+    } catch (storageErr) {
+      throw new Error(
+        `Failed to delete old image: ${storageErr instanceof Error ? storageErr.message : "unknown error"}`
+      );
     }
   }
 
@@ -226,6 +336,7 @@ export async function uploadPrivateDiaryAudio(params: {
   supabase: SupabaseClient;
   userId: string;
   file: File;
+  replacingBytes?: number | null;
 }): Promise<{
   storagePath: string;
   filename: string;
@@ -233,7 +344,7 @@ export async function uploadPrivateDiaryAudio(params: {
   byteSize: number;
   signedUrl: string;
 }> {
-  const { supabase, userId, file } = params;
+  const { supabase, userId, file, replacingBytes = 0 } = params;
   const lowerName = file.name.toLowerCase();
   const isMp3Mime =
     file.type === "audio/mpeg" ||
@@ -253,9 +364,10 @@ export async function uploadPrivateDiaryAudio(params: {
   }
 
   const usage = await getUserStorageUsage(supabase, userId);
-  if (usage.usedBytes + file.size > usage.quotaBytes) {
+  const projectedUsed = Math.max(0, usage.usedBytes - (replacingBytes ?? 0));
+  if (projectedUsed + file.size > usage.quotaBytes) {
     throw new StorageQuotaExceededError(
-      usage.usedBytes,
+      projectedUsed,
       usage.quotaBytes,
       file.size
     );
@@ -281,7 +393,11 @@ export async function uploadPrivateDiaryAudio(params: {
     .createSignedUrl(storagePath, SIGNED_URL_TTL_SECONDS);
 
   if (signError || !signed?.signedUrl) {
-    await supabase.storage.from(DIARY_AUDIO_BUCKET).remove([storagePath]);
+    await removeStorageObjectWithRetry(
+      supabase,
+      DIARY_AUDIO_BUCKET,
+      storagePath
+    ).catch(() => {});
     throw new Error(
       `Failed to create audio playback URL: ${signError?.message ?? "unknown error"}`
     );
@@ -302,11 +418,16 @@ export async function deletePrivateDiaryAudio(params: {
 }): Promise<void> {
   const { supabase, storagePath } = params;
   if (!storagePath) return;
-  const { error } = await supabase.storage
-    .from(DIARY_AUDIO_BUCKET)
-    .remove([storagePath]);
-  if (error && !error.message.toLowerCase().includes("not found")) {
-    throw new Error(`Failed to delete old audio: ${error.message}`);
+  try {
+    await removeStorageObjectWithRetry(
+      supabase,
+      DIARY_AUDIO_BUCKET,
+      storagePath
+    );
+  } catch (err) {
+    throw new Error(
+      `Failed to delete old audio: ${err instanceof Error ? err.message : "unknown error"}`
+    );
   }
 }
 

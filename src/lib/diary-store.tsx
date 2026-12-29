@@ -522,6 +522,23 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
     setStorageLimitPrompt(null);
   }, []);
 
+  const mediaOpQueueRef = useRef<Map<string, Promise<unknown>>>(new Map());
+
+  const runSerializedMediaOp = useCallback(
+    <T,>(opKey: string, task: () => Promise<T>): Promise<T> => {
+      const prev = mediaOpQueueRef.current.get(opKey) ?? Promise.resolve();
+      const next = prev.catch(() => {}).then(task);
+      mediaOpQueueRef.current.set(opKey, next);
+      void next.finally(() => {
+        if (mediaOpQueueRef.current.get(opKey) === next) {
+          mediaOpQueueRef.current.delete(opKey);
+        }
+      });
+      return next;
+    },
+    []
+  );
+
   const refreshStorageUsageForUser = useCallback(
     async (targetUserId: string | null) => {
       if (!targetUserId) {
@@ -942,89 +959,101 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const uploadPolaroidImage = useCallback(
-    async (slotIndex: number, file: File): Promise<AuthResult> => {
+    (slotIndex: number, file: File): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(2);
-        return { ok: false, error: "Please sign in to upload photos." };
-      }
-      const prevSlot = pagesRef.current.polaroids[slotIndex];
-      try {
-        const uploaded = await replaceSlotImage({
-          supabase,
-          userId: user.id,
-          bookId,
-          sectionKey: "moodboard",
-          slotIndex,
-          file,
-          previousMediaId: prevSlot?.mediaId ?? null,
-          previousStoragePath: prevSlot?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to upload photos.",
         });
-        setPages((prev) => ({
-          ...prev,
-          polaroids: prev.polaroids.map((p, idx) =>
-            idx === slotIndex
-              ? {
-                  ...p,
-                  imageUrl: uploaded.signedUrl,
-                  mediaId: uploaded.asset.id,
-                  storagePath: uploaded.asset.storage_path,
-                  presetTheme: null,
-                }
-              : p
-          ),
-        }));
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg = handleUploadError(err, "Failed to upload photo.");
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      const userId = user.id;
+      return runSerializedMediaOp(`slot:moodboard:${slotIndex}`, async () => {
+        const prevSlot = pagesRef.current.polaroids[slotIndex];
+        try {
+          const uploaded = await replaceSlotImage({
+            supabase,
+            userId,
+            bookId,
+            sectionKey: "moodboard",
+            slotIndex,
+            file,
+            previousMediaId: prevSlot?.mediaId ?? null,
+            previousStoragePath: prevSlot?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            polaroids: prev.polaroids.map((p, idx) =>
+              idx === slotIndex
+                ? {
+                    ...p,
+                    imageUrl: uploaded.signedUrl,
+                    mediaId: uploaded.asset.id,
+                    storagePath: uploaded.asset.storage_path,
+                    presetTheme: null,
+                  }
+                : p
+            ),
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg = handleUploadError(err, "Failed to upload photo.");
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const clearPolaroidImage = useCallback(
-    async (slotIndex: number): Promise<AuthResult> => {
+    (slotIndex: number): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !bookId) {
         requestGuestAuth(2);
-        return { ok: false, error: "Please sign in to edit photos." };
-      }
-      const prevSlot = pagesRef.current.polaroids[slotIndex];
-      try {
-        await clearSlotImage({
-          supabase,
-          bookId,
-          sectionKey: "moodboard",
-          slotIndex,
-          previousMediaId: prevSlot?.mediaId ?? null,
-          previousStoragePath: prevSlot?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to edit photos.",
         });
-        setPages((prev) => ({
-          ...prev,
-          polaroids: prev.polaroids.map((p, idx) =>
-            idx === slotIndex
-              ? {
-                  ...p,
-                  imageUrl: null,
-                  mediaId: null,
-                  storagePath: null,
-                  presetTheme: null,
-                }
-              : p
-          ),
-        }));
-        setSaveError(null);
-        return { ok: true };
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to remove photo.";
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      return runSerializedMediaOp(`slot:moodboard:${slotIndex}`, async () => {
+        const prevSlot = pagesRef.current.polaroids[slotIndex];
+        try {
+          await clearSlotImage({
+            supabase,
+            bookId,
+            sectionKey: "moodboard",
+            slotIndex,
+            previousMediaId: prevSlot?.mediaId ?? null,
+            previousStoragePath: prevSlot?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            polaroids: prev.polaroids.map((p, idx) =>
+              idx === slotIndex
+                ? {
+                    ...p,
+                    imageUrl: null,
+                    mediaId: null,
+                    storagePath: null,
+                    presetTheme: null,
+                  }
+                : p
+            ),
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(user.id);
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to remove photo.";
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, bookId, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const saveUnManasuText = useCallback(
@@ -1079,82 +1108,94 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const uploadDreamImage = useCallback(
-    async (slotIndex: number, file: File): Promise<AuthResult> => {
+    (slotIndex: number, file: File): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(3);
-        return { ok: false, error: "Please sign in to upload photos." };
-      }
-      const prevSlot = pagesRef.current.dreamItems[slotIndex];
-      try {
-        const uploaded = await replaceSlotImage({
-          supabase,
-          userId: user.id,
-          bookId,
-          sectionKey: "dreams",
-          slotIndex,
-          file,
-          previousMediaId: prevSlot?.mediaId ?? null,
-          previousStoragePath: prevSlot?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to upload photos.",
         });
-        setPages((prev) => ({
-          ...prev,
-          dreamItems: prev.dreamItems.map((d, idx) =>
-            idx === slotIndex
-              ? {
-                  ...d,
-                  imageUrl: uploaded.signedUrl,
-                  mediaId: uploaded.asset.id,
-                  storagePath: uploaded.asset.storage_path,
-                }
-              : d
-          ),
-        }));
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg = handleUploadError(err, "Failed to upload photo.");
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      const userId = user.id;
+      return runSerializedMediaOp(`slot:dreams:${slotIndex}`, async () => {
+        const prevSlot = pagesRef.current.dreamItems[slotIndex];
+        try {
+          const uploaded = await replaceSlotImage({
+            supabase,
+            userId,
+            bookId,
+            sectionKey: "dreams",
+            slotIndex,
+            file,
+            previousMediaId: prevSlot?.mediaId ?? null,
+            previousStoragePath: prevSlot?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            dreamItems: prev.dreamItems.map((d, idx) =>
+              idx === slotIndex
+                ? {
+                    ...d,
+                    imageUrl: uploaded.signedUrl,
+                    mediaId: uploaded.asset.id,
+                    storagePath: uploaded.asset.storage_path,
+                  }
+                : d
+            ),
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg = handleUploadError(err, "Failed to upload photo.");
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const clearDreamImage = useCallback(
-    async (slotIndex: number): Promise<AuthResult> => {
+    (slotIndex: number): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !bookId) {
         requestGuestAuth(3);
-        return { ok: false, error: "Please sign in to edit photos." };
-      }
-      const prevSlot = pagesRef.current.dreamItems[slotIndex];
-      try {
-        await clearSlotImage({
-          supabase,
-          bookId,
-          sectionKey: "dreams",
-          slotIndex,
-          previousMediaId: prevSlot?.mediaId ?? null,
-          previousStoragePath: prevSlot?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to edit photos.",
         });
-        setPages((prev) => ({
-          ...prev,
-          dreamItems: prev.dreamItems.map((d, idx) =>
-            idx === slotIndex
-              ? { ...d, imageUrl: null, mediaId: null, storagePath: null }
-              : d
-          ),
-        }));
-        setSaveError(null);
-        return { ok: true };
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to remove photo.";
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      return runSerializedMediaOp(`slot:dreams:${slotIndex}`, async () => {
+        const prevSlot = pagesRef.current.dreamItems[slotIndex];
+        try {
+          await clearSlotImage({
+            supabase,
+            bookId,
+            sectionKey: "dreams",
+            slotIndex,
+            previousMediaId: prevSlot?.mediaId ?? null,
+            previousStoragePath: prevSlot?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            dreamItems: prev.dreamItems.map((d, idx) =>
+              idx === slotIndex
+                ? { ...d, imageUrl: null, mediaId: null, storagePath: null }
+                : d
+            ),
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(user.id);
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to remove photo.";
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, bookId, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, supabase, requestGuestAuth, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const saveTravelText = useCallback(
@@ -1264,122 +1305,134 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const uploadMonthPhoto = useCallback(
-    async (
+    (
       monthIndex: number,
       slotIndex: number,
       file: File
     ): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to upload photos." };
-      }
-      const current =
-        pagesRef.current.months[monthIndex] ??
-        createDefaultMonths()[monthIndex];
-      const prevMeta = current.photoDumpMeta?.[slotIndex];
-      try {
-        const uploaded = await replaceMonthPhotoSlot({
-          supabase,
-          userId: user.id,
-          bookId,
-          monthIndex,
-          slotIndex,
-          file,
-          previousMediaId: prevMeta?.mediaId ?? null,
-          previousStoragePath: prevMeta?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to upload photos.",
         });
-        setPages((prev) => {
-          const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
-          const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
-          nextDump[slotIndex] = uploaded.signedUrl;
-          const nextMeta = [
-            ...(m.photoDumpMeta ??
-              Array.from({ length: 8 }, () => ({
-                mediaId: null,
-                storagePath: null,
-              }))),
-          ];
-          nextMeta[slotIndex] = {
-            mediaId: uploaded.asset.id,
-            storagePath: uploaded.asset.storage_path,
-          };
-          return {
-            ...prev,
-            months: {
-              ...prev.months,
-              [monthIndex]: {
-                ...m,
-                photoDump: nextDump,
-                photoDumpMeta: nextMeta,
+      }
+      const userId = user.id;
+      return runSerializedMediaOp(`month:${monthIndex}:${slotIndex}`, async () => {
+        const current =
+          pagesRef.current.months[monthIndex] ??
+          createDefaultMonths()[monthIndex];
+        const prevMeta = current.photoDumpMeta?.[slotIndex];
+        try {
+          const uploaded = await replaceMonthPhotoSlot({
+            supabase,
+            userId,
+            bookId,
+            monthIndex,
+            slotIndex,
+            file,
+            previousMediaId: prevMeta?.mediaId ?? null,
+            previousStoragePath: prevMeta?.storagePath ?? null,
+          });
+          setPages((prev) => {
+            const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
+            const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
+            nextDump[slotIndex] = uploaded.signedUrl;
+            const nextMeta = [
+              ...(m.photoDumpMeta ??
+                Array.from({ length: 8 }, () => ({
+                  mediaId: null,
+                  storagePath: null,
+                }))),
+            ];
+            nextMeta[slotIndex] = {
+              mediaId: uploaded.asset.id,
+              storagePath: uploaded.asset.storage_path,
+            };
+            return {
+              ...prev,
+              months: {
+                ...prev.months,
+                [monthIndex]: {
+                  ...m,
+                  photoDump: nextDump,
+                  photoDumpMeta: nextMeta,
+                },
               },
-            },
-          };
-        });
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg = handleUploadError(err, "Failed to upload photo.");
-        setSaveError(msg);
-        return { ok: false, error: msg };
-      }
+            };
+          });
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg = handleUploadError(err, "Failed to upload photo.");
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const clearMonthPhoto = useCallback(
-    async (monthIndex: number, slotIndex: number): Promise<AuthResult> => {
+    (monthIndex: number, slotIndex: number): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to edit photos." };
-      }
-      const current =
-        pagesRef.current.months[monthIndex] ??
-        createDefaultMonths()[monthIndex];
-      const prevMeta = current.photoDumpMeta?.[slotIndex];
-      try {
-        await clearMonthPhotoSlot({
-          supabase,
-          bookId,
-          monthIndex,
-          slotIndex,
-          previousMediaId: prevMeta?.mediaId ?? null,
-          previousStoragePath: prevMeta?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to edit photos.",
         });
-        setPages((prev) => {
-          const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
-          const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
-          nextDump[slotIndex] = null;
-          const nextMeta = [
-            ...(m.photoDumpMeta ??
-              Array.from({ length: 8 }, () => ({
-                mediaId: null,
-                storagePath: null,
-              }))),
-          ];
-          nextMeta[slotIndex] = { mediaId: null, storagePath: null };
-          return {
-            ...prev,
-            months: {
-              ...prev.months,
-              [monthIndex]: {
-                ...m,
-                photoDump: nextDump,
-                photoDumpMeta: nextMeta,
+      }
+      return runSerializedMediaOp(`month:${monthIndex}:${slotIndex}`, async () => {
+        const current =
+          pagesRef.current.months[monthIndex] ??
+          createDefaultMonths()[monthIndex];
+        const prevMeta = current.photoDumpMeta?.[slotIndex];
+        try {
+          await clearMonthPhotoSlot({
+            supabase,
+            bookId,
+            monthIndex,
+            slotIndex,
+            previousMediaId: prevMeta?.mediaId ?? null,
+            previousStoragePath: prevMeta?.storagePath ?? null,
+          });
+          setPages((prev) => {
+            const m = prev.months[monthIndex] ?? createDefaultMonths()[monthIndex];
+            const nextDump = [...(m.photoDump ?? Array(8).fill(null))];
+            nextDump[slotIndex] = null;
+            const nextMeta = [
+              ...(m.photoDumpMeta ??
+                Array.from({ length: 8 }, () => ({
+                  mediaId: null,
+                  storagePath: null,
+                }))),
+            ];
+            nextMeta[slotIndex] = { mediaId: null, storagePath: null };
+            return {
+              ...prev,
+              months: {
+                ...prev.months,
+                [monthIndex]: {
+                  ...m,
+                  photoDump: nextDump,
+                  photoDumpMeta: nextMeta,
+                },
               },
-            },
-          };
-        });
-        setSaveError(null);
-        return { ok: true };
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to remove photo.";
-        setSaveError(msg);
-        return { ok: false, error: msg };
-      }
+            };
+          });
+          setSaveError(null);
+          void refreshStorageUsageForUser(user.id);
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to remove photo.";
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, bookId, currentPage, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const scheduleChapterSave = useCallback(
@@ -1446,121 +1499,139 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const uploadChapterPhoto = useCallback(
-    async (
+    (
       sectionKey: ChapterSectionKey,
       slotKey: string,
       file: File
     ): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to upload photos." };
-      }
-      const mapKey = `${sectionKey}:${slotKey}`;
-      const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
-      try {
-        const uploaded = await replaceChapterPhotoSlot({
-          supabase,
-          userId: user.id,
-          bookId,
-          sectionKey,
-          slotKey,
-          file,
-          previousMediaId: prevPhoto?.mediaId ?? null,
-          previousStoragePath: prevPhoto?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to upload photos.",
         });
-        setPages((prev) => ({
-          ...prev,
-          chapterPhotos: {
-            ...prev.chapterPhotos,
-            [mapKey]: {
-              url: uploaded.signedUrl,
-              mediaId: uploaded.asset.id,
-              storagePath: uploaded.asset.storage_path,
-            },
-          },
-        }));
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg = handleUploadError(err, "Failed to upload photo.");
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      const userId = user.id;
+      const mapKey = `${sectionKey}:${slotKey}`;
+      return runSerializedMediaOp(`chapter:${mapKey}`, async () => {
+        const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
+        try {
+          const uploaded = await replaceChapterPhotoSlot({
+            supabase,
+            userId,
+            bookId,
+            sectionKey,
+            slotKey,
+            file,
+            previousMediaId: prevPhoto?.mediaId ?? null,
+            previousStoragePath: prevPhoto?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            chapterPhotos: {
+              ...prev.chapterPhotos,
+              [mapKey]: {
+                url: uploaded.signedUrl,
+                mediaId: uploaded.asset.id,
+                storagePath: uploaded.asset.storage_path,
+              },
+            },
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg = handleUploadError(err, "Failed to upload photo.");
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, handleUploadError, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const clearChapterPhoto = useCallback(
-    async (
+    (
       sectionKey: ChapterSectionKey,
       slotKey: string
     ): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to edit photos." };
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to edit photos.",
+        });
       }
       const mapKey = `${sectionKey}:${slotKey}`;
-      const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
-      try {
-        await clearChapterPhotoSlot({
-          supabase,
-          bookId,
-          sectionKey,
-          slotKey,
-          previousMediaId: prevPhoto?.mediaId ?? null,
-          previousStoragePath: prevPhoto?.storagePath ?? null,
-        });
-        setPages((prev) => ({
-          ...prev,
-          chapterPhotos: {
-            ...prev.chapterPhotos,
-            [mapKey]: { url: null, mediaId: null, storagePath: null },
-          },
-        }));
-        setSaveError(null);
-        return { ok: true };
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to remove photo.";
-        setSaveError(msg);
-        return { ok: false, error: msg };
-      }
+      return runSerializedMediaOp(`chapter:${mapKey}`, async () => {
+        const prevPhoto = pagesRef.current.chapterPhotos[mapKey];
+        try {
+          await clearChapterPhotoSlot({
+            supabase,
+            bookId,
+            sectionKey,
+            slotKey,
+            previousMediaId: prevPhoto?.mediaId ?? null,
+            previousStoragePath: prevPhoto?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            chapterPhotos: {
+              ...prev.chapterPhotos,
+              [mapKey]: { url: null, mediaId: null, storagePath: null },
+            },
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(user.id);
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to remove photo.";
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
-    [authStatus, bookId, currentPage, supabase, requestGuestAuth]
+    [authStatus, user.id, bookId, currentPage, supabase, requestGuestAuth, refreshStorageUsageForUser, runSerializedMediaOp]
   );
 
   const uploadMusicTrack = useCallback(
-    async (slotIndex: number, file: File): Promise<AuthResult> => {
+    (slotIndex: number, file: File): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to upload music tracks." };
-      }
-      const prevTrack = pagesRef.current.musicTracks[slotIndex];
-      try {
-        const uploaded = await replaceMusicTrackAudio({
-          supabase,
-          userId: user.id,
-          bookId,
-          slotIndex,
-          file,
-          previousStoragePath: prevTrack?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to upload music tracks.",
         });
-        setPages((prev) => ({
-          ...prev,
-          musicTracks: {
-            ...prev.musicTracks,
-            [slotIndex]: uploaded,
-          },
-        }));
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg = handleUploadError(err, "Failed to upload MP3 track.");
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      const userId = user.id;
+      return runSerializedMediaOp(`music:${slotIndex}`, async () => {
+        const prevTrack = pagesRef.current.musicTracks[slotIndex];
+        try {
+          const uploaded = await replaceMusicTrackAudio({
+            supabase,
+            userId,
+            bookId,
+            slotIndex,
+            file,
+            previousStoragePath: prevTrack?.storagePath ?? null,
+          });
+          setPages((prev) => ({
+            ...prev,
+            musicTracks: {
+              ...prev.musicTracks,
+              [slotIndex]: uploaded,
+            },
+          }));
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg = handleUploadError(err, "Failed to upload MP3 track.");
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
     [
       authStatus,
@@ -1571,37 +1642,44 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       requestGuestAuth,
       handleUploadError,
       refreshStorageUsageForUser,
+      runSerializedMediaOp,
     ]
   );
 
   const clearMusicTrack = useCallback(
-    async (slotIndex: number): Promise<AuthResult> => {
+    (slotIndex: number): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id || !bookId) {
         requestGuestAuth(currentPage);
-        return { ok: false, error: "Please sign in to remove music tracks." };
-      }
-      const prevTrack = pagesRef.current.musicTracks[slotIndex];
-      try {
-        await clearMusicTrackAudio({
-          supabase,
-          bookId,
-          slotIndex,
-          previousStoragePath: prevTrack?.storagePath ?? null,
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to remove music tracks.",
         });
-        setPages((prev) => {
-          const nextTracks = { ...prev.musicTracks };
-          delete nextTracks[slotIndex];
-          return { ...prev, musicTracks: nextTracks };
-        });
-        setSaveError(null);
-        void refreshStorageUsageForUser(user.id);
-        return { ok: true };
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : "Failed to remove audio track.";
-        setSaveError(msg);
-        return { ok: false, error: msg };
       }
+      const userId = user.id;
+      return runSerializedMediaOp(`music:${slotIndex}`, async () => {
+        const prevTrack = pagesRef.current.musicTracks[slotIndex];
+        try {
+          await clearMusicTrackAudio({
+            supabase,
+            bookId,
+            slotIndex,
+            previousStoragePath: prevTrack?.storagePath ?? null,
+          });
+          setPages((prev) => {
+            const nextTracks = { ...prev.musicTracks };
+            delete nextTracks[slotIndex];
+            return { ...prev, musicTracks: nextTracks };
+          });
+          setSaveError(null);
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          const msg =
+            err instanceof Error ? err.message : "Failed to remove audio track.";
+          setSaveError(msg);
+          return { ok: false, error: msg };
+        }
+      });
     },
     [
       authStatus,
@@ -1611,6 +1689,7 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
       supabase,
       requestGuestAuth,
       refreshStorageUsageForUser,
+      runSerializedMediaOp,
     ]
   );
 
@@ -1645,62 +1724,75 @@ export function DiaryProvider({ children }: { children: React.ReactNode }) {
   );
 
   const uploadAvatar = useCallback(
-    async (file: File): Promise<AuthResult> => {
+    (file: File): Promise<AuthResult> => {
       if (authStatus !== "authenticated" || !user.id) {
-        return { ok: false, error: "Please sign in to update your avatar." };
+        return Promise.resolve({
+          ok: false,
+          error: "Please sign in to update your avatar.",
+        });
       }
+      const userId = user.id;
+      return runSerializedMediaOp(`avatar:${userId}`, async () => {
+        try {
+          const uploaded = await replaceProfileAvatar({
+            supabase,
+            userId,
+            bookId,
+            file,
+            previousAvatarMediaId: user.avatarMediaId,
+            previousAvatarPath: user.avatarStoragePath,
+          });
+          setUser((prev) => ({
+            ...prev,
+            avatarUrl: uploaded.signedUrl,
+            avatarMediaId: uploaded.asset.id,
+            avatarStoragePath: uploaded.asset.storage_path,
+          }));
+          void refreshStorageUsageForUser(userId);
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: handleUploadError(err, "Failed to upload avatar."),
+          };
+        }
+      });
+    },
+    [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, bookId, supabase, handleUploadError, refreshStorageUsageForUser, runSerializedMediaOp]
+  );
+
+  const clearAvatar = useCallback((): Promise<AuthResult> => {
+    if (authStatus !== "authenticated" || !user.id) {
+      return Promise.resolve({
+        ok: false,
+        error: "Please sign in to clear your avatar.",
+      });
+    }
+    const userId = user.id;
+    return runSerializedMediaOp(`avatar:${userId}`, async () => {
       try {
-        const uploaded = await replaceProfileAvatar({
+        await clearProfileAvatar({
           supabase,
-          userId: user.id,
-          bookId,
-          file,
+          userId,
           previousAvatarMediaId: user.avatarMediaId,
           previousAvatarPath: user.avatarStoragePath,
         });
         setUser((prev) => ({
           ...prev,
-          avatarUrl: uploaded.signedUrl,
-          avatarMediaId: uploaded.asset.id,
-          avatarStoragePath: uploaded.asset.storage_path,
+          avatarUrl: null,
+          avatarMediaId: null,
+          avatarStoragePath: null,
         }));
-        void refreshStorageUsageForUser(user.id);
+        void refreshStorageUsageForUser(userId);
         return { ok: true };
       } catch (err) {
         return {
           ok: false,
-          error: handleUploadError(err, "Failed to upload avatar."),
+          error: err instanceof Error ? err.message : "Failed to clear avatar.",
         };
       }
-    },
-    [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, bookId, supabase, handleUploadError, refreshStorageUsageForUser]
-  );
-
-  const clearAvatar = useCallback(async (): Promise<AuthResult> => {
-    if (authStatus !== "authenticated" || !user.id) {
-      return { ok: false, error: "Please sign in to clear your avatar." };
-    }
-    try {
-      await clearProfileAvatar({
-        supabase,
-        userId: user.id,
-        previousAvatarMediaId: user.avatarMediaId,
-        previousAvatarPath: user.avatarStoragePath,
-      });
-      setUser((prev) => ({
-        ...prev,
-        avatarUrl: null,
-        avatarMediaId: null,
-        avatarStoragePath: null,
-      }));
-      return { ok: true };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Failed to clear avatar.",
-      };
-    }
-  }, [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, supabase]);
+    });
+  }, [authStatus, user.id, user.avatarMediaId, user.avatarStoragePath, supabase, refreshStorageUsageForUser, runSerializedMediaOp]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
