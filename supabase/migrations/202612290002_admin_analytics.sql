@@ -480,3 +480,5 @@ $$;
 
 revoke all on function public.get_admin_analytics_summary(date, date) from public;
 grant execute on function public.get_admin_analytics_summary(date, date) to authenticated;
+
+notify pgrst, 'reload schema';

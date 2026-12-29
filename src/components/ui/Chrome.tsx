@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useDiary } from "@/src/lib/diary-store";
 import { UserOutlineIcon } from "./Icons";
 
 interface TopNavProps {
@@ -10,6 +11,33 @@ interface TopNavProps {
 }
 
 export function TopNav({ activeTab, variant = "mustard" }: TopNavProps) {
+  const { authStatus, user } = useDiary();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (authStatus !== "authenticated" || !user.id) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    fetch("/api/admin/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+      .then((body: { isAdmin?: boolean }) => {
+        if (!cancelled) {
+          setIsAdmin(body.isAdmin === true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setIsAdmin(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authStatus, user.id]);
+
+  const showAdminButton = authStatus === "authenticated" && isAdmin;
+
   const logoColor =
     variant === "burnt-orange" ? "text-[#FDF5E2]" : "text-[#682412]";
   const inactiveText =
@@ -53,6 +81,19 @@ export function TopNav({ activeTab, variant = "mustard" }: TopNavProps) {
           <UserOutlineIcon className="w-4 h-4" />
           <span>Profile</span>
         </Link>
+
+        {showAdminButton && (
+          <Link
+            href="/admin/analytics"
+            className={`inline-flex items-center px-4 h-9 rounded-[14px] text-[14px] sm:text-[15px] font-semibold border transition-colors ${
+              variant === "burnt-orange"
+                ? "border-[#FDF5E2]/60 text-[#FDF5E2] hover:bg-white/15"
+                : "border-[#682412]/40 bg-[#FDF5E2]/80 text-[#682412] hover:bg-[#FDF5E2]"
+            }`}
+          >
+            Admin
+          </Link>
+        )}
       </nav>
     </header>
   );
