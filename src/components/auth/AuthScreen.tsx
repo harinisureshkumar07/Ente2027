@@ -10,7 +10,6 @@ import { EnteInput } from "@/src/components/ui/EnteInput";
 import { SingleSpiralNotebook } from "@/src/components/ui/SpiralNotebook";
 import {
   CheckIcon,
-  GoogleIcon,
   LockIcon,
   MailIcon,
   UserIcon,
@@ -45,7 +44,6 @@ export function AuthScreen({
   const router = useRouter();
   const {
     login,
-    loginWithGoogle,
     signup,
     sendPasswordResetEmail,
     continueAsGuest,
@@ -105,21 +103,6 @@ export function AuthScreen({
       }
       router.push(safeNext);
     } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleGoogleAuth = async () => {
-    setErrorMsg(null);
-    setSuccessMsg(null);
-    setIsSubmitting(true);
-    try {
-      const res = await loginWithGoogle(safeNext);
-      if (!res.ok) {
-        setErrorMsg(res.error ?? "Unable to start Google sign-in.");
-        setIsSubmitting(false);
-      }
-    } catch {
       setIsSubmitting(false);
     }
   };
@@ -356,22 +339,6 @@ export function AuthScreen({
                         Open Diary Without Login
                       </EnteButton>
                     </div>
-
-                    <div className="my-3 text-center text-[13px] text-[#6B665C]">
-                      or
-                    </div>
-
-                    <EnteButton
-                      type="button"
-                      variant="outline"
-                      fullWidth
-                      disabled={isSubmitting}
-                      className="bg-white"
-                      onClick={handleGoogleAuth}
-                    >
-                      <GoogleIcon className="w-5 h-5" />
-                      <span>Continue with Google</span>
-                    </EnteButton>
 
                     <p className="text-center text-[14px] text-[#682412] mt-5">
                       Don&rsquo;t have an account?{" "}
