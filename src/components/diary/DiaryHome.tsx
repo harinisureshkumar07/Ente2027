@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   DIARY_MODULES,
   DiaryModuleMeta,
+  MONTHS_2027,
   TOTAL_ACTIVE_PAGES,
   TOTAL_ROADMAP_PAGES,
   getPageMeta,
@@ -267,6 +268,39 @@ export function DiaryHome() {
           })}
         </nav>
       </div>
+
+      {/* Month-by-Month 12-Month Quick Selection Card */}
+      {activeNavId === "month-by-month" && !previewUpcoming && (
+        <div className="px-4 mt-4 flex justify-center no-print">
+          <div
+            role="region"
+            aria-label="Select month"
+            className="w-full max-w-[920px] rounded-[22px] bg-[#FDF5E2] border border-[#3B462E]/15 border-t-[3px] border-t-[#3B462E] px-5 sm:px-7 py-4 sm:py-5 shadow-[0_14px_34px_rgba(104,36,18,0.16)]"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-x-3.5 gap-y-3">
+              {MONTHS_2027.map((month, idx) => {
+                const targetCalendarPage = 5 + idx * 2;
+                const isSelected = pageMeta.monthIndex === idx;
+                return (
+                  <button
+                    key={month.name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => triggerBookFlip(targetCalendarPage)}
+                    className={`w-full rounded-full px-3 py-1.5 text-[13px] sm:text-[14px] leading-snug transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-[#B95023] border border-[#B95023] text-[#FDF5E2] font-semibold shadow-[0_4px_10px_rgba(185,80,35,0.28)]"
+                        : "bg-[#FDF5E2] border border-[#B95023] text-[#682412] font-medium hover:bg-[#B95023]/10"
+                    }`}
+                  >
+                    {month.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Main Diary Canvas */}
       <main className="flex-1 w-full max-w-[1230px] mx-auto px-5 sm:px-8 pt-8 pb-14">
