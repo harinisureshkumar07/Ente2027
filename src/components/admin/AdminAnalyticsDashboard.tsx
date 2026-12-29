@@ -463,25 +463,53 @@ export function AdminAnalyticsDashboard({
                   sublabel="Active profiles currently in database"
                 />
                 <MetricCard
-                  label="New Signups Today (IST)"
-                  value={summary.userMetrics.newSignupsToday}
-                  badge="Current"
+                  label={
+                    preset === "today"
+                      ? "New Signups Today (IST)"
+                      : "New Signups (In Range)"
+                  }
+                  value={
+                    preset === "today"
+                      ? summary.userMetrics.newSignupsToday
+                      : summary.userMetrics.newSignupsInRange
+                  }
+                  badge={preset === "today" ? "Current" : "In Range"}
                   accent="mustard"
-                  sublabel={`${summary.userMetrics.newSignupsInRange} in selected range`}
+                  sublabel={
+                    preset === "today"
+                      ? `${summary.userMetrics.newSignupsInRange} in selected range`
+                      : `Today (IST): ${summary.userMetrics.newSignupsToday}`
+                  }
                 />
                 <MetricCard
                   label="Deleted Accounts"
-                  value={summary.userMetrics.deletedAccountsTotal}
-                  badge="Historical"
+                  value={
+                    preset === "all"
+                      ? summary.userMetrics.deletedAccountsTotal
+                      : summary.userMetrics.deletedAccountsInRange
+                  }
+                  badge={preset === "all" ? "Historical" : "In Range"}
                   accent="brown"
-                  sublabel={`${summary.userMetrics.deletedAccountsInRange} deleted in selected range`}
+                  sublabel={`Lifetime total: ${summary.userMetrics.deletedAccountsTotal}`}
                 />
                 <MetricCard
-                  label="Daily Active Users (Today)"
-                  value={summary.userMetrics.dailyActiveUsersToday}
-                  badge="Current"
+                  label={
+                    preset === "today"
+                      ? "Daily Active Users (Today)"
+                      : "Active Users (In Range)"
+                  }
+                  value={
+                    preset === "today"
+                      ? summary.userMetrics.dailyActiveUsersToday
+                      : summary.userMetrics.activeUsersInRange
+                  }
+                  badge={preset === "today" ? "Current" : "In Range"}
                   accent="olive"
-                  sublabel={`${summary.userMetrics.activeUsersInRange} unique active in selected range`}
+                  sublabel={
+                    preset === "today"
+                      ? `${summary.userMetrics.activeUsersInRange} unique active in selected range`
+                      : `Today (IST): ${summary.userMetrics.dailyActiveUsersToday} unique active`
+                  }
                 />
                 <MetricCard
                   label="Returning Users"

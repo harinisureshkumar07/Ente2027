@@ -307,7 +307,13 @@ begin
   where c.id = 'global';
 
   v_started_at := coalesce(v_started_at, now());
-  v_start := coalesce(p_start_date, (v_started_at at time zone 'Asia/Kolkata')::date);
+  v_start := coalesce(
+    p_start_date,
+    least(
+      coalesce((select min(stat_date) from public.analytics_daily_stats), v_today_ist),
+      (v_started_at at time zone 'Asia/Kolkata')::date
+    )
+  );
   v_end := coalesce(p_end_date, v_today_ist);
   if v_start > v_end then
     v_start := v_end;
